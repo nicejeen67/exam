@@ -294,6 +294,99 @@ details.week[open] > summary::before { content: '📂'; }
 
   const ZIP_SCRIPT = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
   const OCR_SCRIPT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  const SCANNED_CHOICE = '◉';
+
+  function findScannedChoices({ data, width, height }) {
+    const ink = new Uint8Array(width * height);
+    for (let i = 0; i < ink.length; i++) ink[i] = data[i * 4] < 225 && data[i * 4 + 3] > 100 ? 1 : 0;
+    const queue = new Int32Array(ink.length);
+    const choices = [];
+    for (let i = 0; i < ink.length; i++) {
+      if (!ink[i]) continue;
+      let left = i % width, right = left, top = Math.floor(i / width), bottom = top;
+      let length = 1;
+      queue[0] = i;
+      ink[i] = 0;
+      for (let j = 0; j < length; j++) {
+        const pixel = queue[j];
+        const x = pixel % width, y = Math.floor(pixel / width);
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+        for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
+          for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
+            const neighbor = ny * width + nx;
+            if (ink[neighbor]) { ink[neighbor] = 0; queue[length++] = neighbor; }
+          }
+        }
+      }
+      const w = right - left + 1, h = bottom - top + 1;
+      if (w < 9 || w > height * 0.035 || h < 9 || w / h < 0.8 || w / h > 1.24) continue;
+      const cx = (left + right) / 2, cy = (top + bottom) / 2;
+      // An enclosing ring covers the perimeter. A plain circle bullet has no ink inside.
+      const arcs = new Set();
+      for (let j = 0; j < length; j++) {
+        const x = (queue[j] % width - cx) * 2 / w;
+        const y = (Math.floor(queue[j] / width) - cy) * 2 / h;
+        const radius = Math.hypot(x, y);
+        if (radius >= 0.8 && radius <= 1.14) arcs.add(Math.floor((Math.atan2(y, x) + Math.PI) * 8 / Math.PI) % 16);
+      }
+      if (arcs.size < 15) continue;
+      let inside = 0;
+      for (let y = Math.ceil(cy - h * 0.31); y <= cy + h * 0.31; y++) {
+        for (let x = Math.ceil(cx - w * 0.31); x <= cx + w * 0.31; x++) {
+          if (Math.hypot((x - cx) / w, (y - cy) / h) < 0.31 && data[(y * width + x) * 4] < 205) inside++;
+        }
+      }
+      if (inside >= w * h * 0.026) choices.push({ left, right, top, bottom, cx, cy });
+    }
+    // Choice labels on a page share one printed size. Exclude nearby punctuation and letters.
+    const sizes = new Map();
+    for (const choice of choices) {
+      const size = choice.bottom - choice.top + 1;
+      sizes.set(size, (sizes.get(size) || 0) + 1);
+    }
+    const [size, count] = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0] || [0, 0];
+    if (count < 3) return [];
+    const tolerance = Math.max(1, Math.round(size * 0.06));
+    return choices.filter(choice => Math.abs(choice.bottom - choice.top + 1 - size) <= tolerance
+      && Math.abs(choice.right - choice.left + 1 - size) <= tolerance);
+  }
+
+  function restoreScannedChoices(data, choices) {
+    if (!choices.length || !data.tsv) return data.text;
+    const words = [];
+    for (const row of data.tsv.split(/\r?\n/)) {
+      const fields = row.split('\t');
+      if (fields[0] !== '5' || !fields[11]?.trim()) continue;
+      const [left, top, width, height] = fields.slice(6, 10).map(Number);
+      words.push({ left, top, right: left + width, bottom: top + height, cy: top + height / 2, text: fields[11].trim() });
+    }
+    if (!words.length) return data.text;
+    for (const choice of choices) {
+      const overlapping = words.find(word => word.left <= choice.cx && word.right >= choice.cx
+        && Math.abs(choice.cy - word.cy) < (choice.bottom - choice.top + 1) * 0.45);
+      if (overlapping && overlapping.right <= choice.right + 4) {
+        if (!/^[①-⑤]$/.test(overlapping.text)) overlapping.text = SCANNED_CHOICE;
+      } else {
+        if (overlapping && Math.abs(overlapping.left - choice.left) < 6) {
+          overlapping.text = overlapping.text.replace(/^[①-⑤㉦⓵-⓹0-5Oo][.)]?/, '');
+        }
+        words.push({ ...choice, left: choice.left - 0.5, text: SCANNED_CHOICE });
+      }
+    }
+    const lineTolerance = (choices[0].bottom - choices[0].top + 1) * 0.58;
+    const lines = [];
+    for (const word of words.sort((a, b) => a.cy - b.cy)) {
+      const line = lines.at(-1);
+      if (line && word.cy - line.cy <= lineTolerance) {
+        line.cy = (line.cy * line.words.length + word.cy) / (line.words.length + 1);
+        line.words.push(word);
+      } else {
+        lines.push({ cy: word.cy, words: [word] });
+      }
+    }
+    return lines.map(line => line.words.sort((a, b) => a.left - b.left).map(word => word.text).filter(Boolean).join(' ')).join('\n');
+  }
 
   async function extractTextFromFile(file, twoColumns, report) {
     const ext = file.name.split('.').pop().toLowerCase();
@@ -334,8 +427,14 @@ details.week[open] > summary::before { content: '📂'; }
         : [{ left: 0, width }];
       const text = [];
       for (const region of regions) {
-        const { data } = await worker.recognize(canvas, { rectangle: { ...region, top: 0, height } });
-        text.push(data.text);
+        const crop = document.createElement('canvas');
+        crop.width = region.width;
+        crop.height = height;
+        const ctx = crop.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(canvas, region.left, 0, region.width, height, 0, 0, region.width, height);
+        const choices = findScannedChoices(ctx.getImageData(0, 0, crop.width, height));
+        const { data } = await worker.recognize(crop, {}, { text: true, tsv: true });
+        text.push(restoreScannedChoices(data, choices));
       }
       return text.join('\n');
     }
@@ -350,7 +449,7 @@ details.week[open] > summary::before { content: '📂'; }
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
           let previousY;
-            const text = content.items.map(item => {
+          const text = content.items.map(item => {
             if (typeof item.str !== 'string') return '';
             const y = item.transform[5];
             const separator = previousY !== undefined && Math.abs(y - previousY) > 3 ? '\n' : '';
@@ -480,14 +579,19 @@ details.week[open] > summary::before { content: '📂'; }
     renumber(); updateCount();
     return wrap;
   }
-  function renumber() { [...$('eqBuilder').children].forEach((b, i) => { b.querySelector('.eq-no').innerText = 'Q' + (i + 1); }); }
+  function renumber() { [...$('eqBuilder').children].forEach((b, i) => { b.querySelector('.eq-no').innerText = b.dataset.sourceNumber ? `원본 ${b.dataset.sourceNumber}번` : 'Q' + (i + 1); }); }
   function resetBuilder() { $('eqBuilder').innerHTML = ''; eqCounter = 0; addBlock(); }
 
   const CIRC = '①②③④⑤';
   const answerNumber = value => CIRC.includes(value) ? CIRC.indexOf(value) + 1 : Number(value);
 
   function parseExamText(raw) {
-    const text = raw.replace(/\r\n?/g, '\n').replace(/[\u00a0\u3000]/g, ' ').replace(/[０-９]/g, c => String(c.charCodeAt(0) - 65296));
+    const text = raw.replace(/\r\n?/g, '\n')
+      .replace(/[\u00a0\u3000]/g, ' ')
+      .replace(/[０-９]/g, c => String(c.charCodeAt(0) - 65296))
+      .replace(/[⓵-⓹❶-❺➀-➄]/g, c => CIRC['⓵❶➀'.split('').map(start => c.charCodeAt(0) - start.charCodeAt(0)).find(n => n >= 0 && n < 5)])
+      .replace(/^[ \t]*\d{4}\s*년도\s*제\s*\d+\s*회.*$/gm, '')
+      .replace(/^.{0,12}\d\s*차\s*\d\s*교시\s*\(\s*\d+(?:\s*[-–]?\s*\d+)?\s*\).*$/gm, '');
     const tableStart = text.search(/(?:^|\s)(?:정\s*답\s*표|정\s*답\s*및\s*해\s*설)\s*[:：]?/);
     const body = tableStart === -1 ? text : text.slice(0, tableStart);
     const answerTable = new Map();
@@ -498,15 +602,21 @@ details.week[open] > summary::before { content: '📂'; }
     }
 
     function splitQuestion(segment) {
-      const markers = [...segment.matchAll(/[①-⑤]|(?<!\S)[(（]\s*[1-5]\s*[)）]|(?<!\S)[1-5]\s*[)）](?=\s)/g)]
-        .map(m => ({ index: m.index, length: m[0].length, number: answerNumber(m[0].match(/[①-⑤1-5]/)[0]) }));
+      const tail = segment.match(/(?:^|\s)((?:정\s*답\s*[:：]?\s*|답\s*[:：]\s*)[①-⑤1-5](?!\d)|해\s*설\s*[:：])[\s\S]*$/);
+      const contents = tail ? segment.slice(0, tail.index) : segment;
+      const markers = [...contents.matchAll(/[①-⑤◉]|(?<!\S)[(（]\s*[1-5]\s*[)）]|(?<!\S)[1-5]\s*[)）](?=\s)/g)]
+        .map(m => ({
+          index: m.index, length: m[0].length,
+          number: m[0] === SCANNED_CHOICE ? 0 : answerNumber(m[0].match(/[①-⑤1-5]/)[0])
+        }));
       for (let i = 0; i <= markers.length - 5; i++) {
-        if (!markers.slice(i, i + 5).every((marker, n) => marker.number === n + 1)) continue;
-        const question = segment.slice(0, markers[i].index).trim();
+        const group = markers.slice(i, i + 5);
+        const hasUnrecognizedLabel = group.some(marker => marker.number === 0);
+        if (hasUnrecognizedLabel && markers.length !== 5) continue;
+        if (!group.every((marker, n) => marker.number === 0 || marker.number === n + 1)) continue;
+        const question = contents.slice(0, markers[i].index).trim();
         const options = markers.slice(i, i + 5).map((marker, n) =>
-          segment.slice(marker.index + marker.length, n === 4 ? undefined : markers[i + n + 1].index).trim());
-        const tail = options[4].match(/(?:^|\s)((?:정\s*답\s*[:：]?\s*|답\s*[:：]\s*)[①-⑤1-5](?!\d)|해\s*설(?:\s*[:：]|(?=\s)))[\s\S]*$/);
-        if (tail) options[4] = options[4].slice(0, tail.index).trim();
+          contents.slice(marker.index + marker.length, n === 4 ? undefined : markers[i + n + 1].index).replace(/\s+/g, ' ').trim());
         if (!question || options.some(option => !option)) continue;
         const extra = tail?.[0] || '';
         const answer = extra.match(/(?:정\s*답\s*[:：]?\s*|답\s*[:：]\s*)([①-⑤1-5])(?!\d)/);
@@ -520,10 +630,12 @@ details.week[open] > summary::before { content: '📂'; }
       return null;
     }
 
-    const starts = [...body.matchAll(/^[ \t]*(?:문제\s*)?(\d{1,3})\s*[.)．）](?!\d)\s*(?=\S)/gm)];
-    const inline = [...body.matchAll(/(?:^|\s)(\d{1,3})\s*[.)．）](?!\d)\s*(?=\S)/g)];
+    const starts = [...body.matchAll(/^[ \t]*(?:문제[ \t]*)?(\d{1,3})[ \t]*([.)．）])(?!\d)\s*(?=\S)/gm)];
+    const hasDotNumbering = starts.some(m => /[.．]/.test(m[2]));
+    const lineStarts = hasDotNumbering ? starts.filter(m => /[.．]/.test(m[2]) || Number(m[1]) > 5) : starts;
+    const inline = [...body.matchAll(/(?:^|\s)(\d{1,3})[ \t]*[.．](?!\d)\s*(?=\S)/g)];
     // Keep inline numbering for plain-text files that put several questions on one line.
-    const candidates = starts.length > 1 || !inline.length ? starts : inline.filter((m, i) => !i || Number(m[1]) > Number(inline[i - 1][1]));
+    const candidates = lineStarts.length > 1 || inline.length < 2 ? lineStarts : inline.filter((m, i) => !i || Number(m[1]) > Number(inline[i - 1][1]));
     const questions = [];
     for (let i = 0; i < candidates.length; i++) {
       const start = candidates[i];
@@ -531,6 +643,7 @@ details.week[open] > summary::before { content: '📂'; }
       const item = splitQuestion(body.slice(start.index + start[0].length, end));
       if (!item) continue;
       item.answer ||= answerTable.get(Number(start[1])) || 0;
+      item.sourceNumber = Number(start[1]);
       questions.push(item);
     }
     return questions;
@@ -553,11 +666,15 @@ details.week[open] > summary::before { content: '📂'; }
       const list = parseExamText($('eqRawText').value).filter(q => !seen.has(q.question) && seen.add(q.question));
       if (!list.length) {
         $('eqTextPreview').open = true;
-        say(m, '완성된 문제를 찾지 못했습니다. 인식한 텍스트에서 문제 번호와 보기 5개를 확인하고 다시 불러와 주세요. 2단 스캔 문서는 페이지 구성을 좌우 2단으로 바꿔 다시 읽을 수 있습니다.', 'err');
+        say(m, '문제 번호와 보기 5개를 함께 찾지 못했습니다. 아래 인식 텍스트에서 문항 줄 앞에 번호(예: 1.)를 넣고, 보기 앞에 ①~⑤를 표시한 뒤 다시 불러와 주세요. ◉는 스캔에서 찾았으나 번호를 읽지 못한 보기입니다.', 'err');
         return;
       }
       $('eqBuilder').innerHTML = ''; eqCounter = 0;
-      list.forEach(q => addBlock(q));
+      list.forEach(q => {
+        const block = addBlock(q);
+        block.dataset.sourceNumber = q.sourceNumber;
+      });
+      renumber();
       const noAns = list.filter(q => !q.answer).length;
       say(m, `${list.length}개 문제를 불러왔습니다. ` + (noAns ? `정답을 읽지 못한 ${noAns}개 문항의 정답은 직접 선택해 주세요. ` : '') + `원본과 비교한 뒤 최대 ${MAXQ}개를 선택해 등록하세요.`, 'ok');
     }
