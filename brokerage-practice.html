@@ -2193,8 +2193,6 @@
           <label for="examModeSelect">시험 모드 선택</label>
           <select id="examModeSelect" class="custom-select">
             <option value="CURRENT_CHAPTER">단원별 기출 엄선 (현재 선택 단원)</option>
-            <option value="EXAM_34">제34회 공인중개사 2차 실전 기출모의</option>
-            <option value="EXAM_33">제33회 공인중개사 2차 실전 기출모의</option>
             <option value="AI_WEAKNESS">🎯 AI 맞춤형 킬러 함정 지문 모의</option>
           </select>
         </div>
@@ -3874,7 +3872,7 @@ ${lectureText}
     }
 
     /* CBT Test Engine Handlers */
-    function startExam() {
+    async function startExam() {
       const mode = examModeSelect.value;
       let title = '2026년도 제37회 공인중개사 자격시험 제2차 시험 (공인중개사법령 및 중개실무) - A형';
       let subTitle = '중개사법령 및 중개실무 (실전 기출)';
@@ -3884,19 +3882,17 @@ ${lectureText}
         title = `[기출 시험지] ${customUploadedExam.fileName}`;
         subTitle = '공인중개사법령 및 중개실무 (업로드 기출 모의고사)';
         qList = [...customUploadedExam.questions];
-      } else if (mode === 'CURRENT_CHAPTER') {
-        const cat = LAW_DATA.find(c => c.id === currentCategory);
-        if (cat.isExam) {
-          showToast('시험 기간 주차는 모의고사 대상이 아닙니다. 다른 주차를 선택해주세요.', '⚠️');
-          return;
+      } else if (mode === 'CURRENT_CHAPTER' || mode.startsWith('PAST_')) {
+        startTestBtn.disabled = true;
+        try {
+          const { title: examTitle, exam } = await timerExamModes.launch(mode);
+          openOfficialExamPopup(examTitle, '공개 기출문제', exam);
+        } catch (error) {
+          showToast(error.message, '⚠️');
+        } finally {
+          startTestBtn.disabled = false;
         }
-        title = `[${cat.name}] 실전 모의평가`;
-        subTitle = `${cat.shortName} 기출엄선`;
-        qList = [...cat.questions];
-      } else if (mode === 'EXAM_34' || mode === 'EXAM_33') {
-        title = mode === 'EXAM_34' ? '제34회 공인중개사 자격시험 2차 실전 기출모의고사' : '제33회 공인중개사 자격시험 2차 실전 기출모의고사';
-        subTitle = '중개사법령 및 중개실무 (전체 기출)';
-        LAW_DATA.forEach(l => qList.push(...l.questions));
+        return;
       } else {
         title = '🎯 AI 맞춤형 킬러 함정 지문 실전 모의고사';
         subTitle = '중개사법령 및 중개실무 (함정 공략)';
@@ -4142,6 +4138,7 @@ ${lectureText}
 
     /* Panel Buttons Wiring */
     bannerAiGenBtn.addEventListener('click', generateAndLaunchAiExam);
+    const timerExamModes = pastExamBank.timerModes(examModeSelect, SUBJECT_ID, () => LAW_DATA.find(c => c.id === currentCategory));
     startTestBtn.addEventListener('click', startExam);
     genExamBtn.addEventListener('click', generateFullSubjectAiExam);
 
@@ -4205,10 +4202,8 @@ ${lectureText}
       } else if (mode === 'CURRENT_CHAPTER') {
         const cat = LAW_DATA.find(c => c.id === currentCategory);
         document.getElementById('statTotalQuestions').innerText = cat.questions.length;
-      } else if (mode === 'EXAM_34' || mode === 'EXAM_33') {
-        let total = 0;
-        LAW_DATA.forEach(l => total += l.questions.length);
-        document.getElementById('statTotalQuestions').innerText = total;
+      } else if (mode.startsWith('PAST_')) {
+        document.getElementById('statTotalQuestions').innerText = timerExamModes.count(mode) ?? '—';
       } else {
         document.getElementById('statTotalQuestions').innerText = LAW_DATA.length;
       }
@@ -4294,26 +4289,11 @@ ${lectureText}
 
     async function startExamQuiz(weekNo, hasBankQuestions) {
       try {
-        const res = await fetch(`${AIEXAM_API}/exam-questions?subject_id=${SUBJECT_ID}&week_no=${weekNo}`, {
-          headers: { Authorization: `Bearer ${aiexamGetToken()}` }
-        });
-        const [rows, bankQuestions] = await Promise.all([
-          res.ok ? res.json() : [],
-          hasBankQuestions ? pastExamBank.questions(SUBJECT_ID, { week: weekNo }) : []
-        ]);
-        if (!rows.length && !bankQuestions.length) { showToast('응시할 수 있는 기출문제가 없습니다.', '📭'); return; }
-
-        const qList = rows.map(r => ({
-          id: r.id,
-          question: r.question,
-          options: [r.option1, r.option2, r.option3, r.option4, r.option5],
-          answer: r.answer,
-          explanation: r.explanation
-        }));
-
+        const qList = await pastExamBank.weekQuestions(SUBJECT_ID, weekNo, hasBankQuestions);
+        if (!qList.length) { showToast('응시할 수 있는 기출문제가 없습니다.', '📭'); return; }
         const weekInfo = LAW_DATA.find(w => w.weekNo === weekNo);
         examMaterialsModal.classList.remove('show');
-        openOfficialExamPopup(`[${weekInfo.name}] 기출문제 실전 모의고사`, `${weekInfo.name} 기출엄선`, [...qList, ...bankQuestions]);
+        openOfficialExamPopup(`[${weekInfo.name}] 기출문제 실전 모의고사`, `${weekInfo.name} 기출엄선`, qList);
       } catch (e) {
         showToast('서버에 연결할 수 없습니다.', '⚠️');
       }
