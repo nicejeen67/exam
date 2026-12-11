@@ -490,8 +490,8 @@ footer {
     </div>
     <div class="dday-box">
       <div class="dday-label">다음 시험일까지</div>
-      <div class="dday-exam-name">제37회 공인중개사 자격시험</div>
-      <div class="dday-number" id="ddayNumber">D-000</div>
+      <div class="dday-exam-name" id="ddayExamName">공인중개사 자격시험</div>
+      <div class="dday-number" id="ddayNumber">—</div>
       <div class="dday-date" id="ddayDate">기준일 계산 중...</div>
     </div>
   </div>
@@ -535,33 +535,32 @@ footer {
 </footer>
 
 <script>
-  // 제37회 공인중개사 자격시험(예정일) 기준 D-day 계산
-  // 실제 공고된 시험일로 확정되면 아래 날짜만 수정하시면 됩니다.
-  const EXAM_DATE = new Date('2026-10-31T00:00:00+09:00');
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const KOREA_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-  function updateDday() {
-    const now = new Date();
-    const diffMs = EXAM_DATE.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  function lastOctoberSaturday(year) {
+    const octoberEnd = new Date(Date.UTC(year, 9, 31));
+    const daysSinceSaturday = (octoberEnd.getUTCDay() + 1) % 7;
+    return Date.UTC(year, 9, 31 - daysSinceSaturday);
+  }
 
-    const numberEl = document.getElementById('ddayNumber');
-    const dateEl = document.getElementById('ddayDate');
+  function updateDday(now = new Date()) {
+    const koreaTime = new Date(now.getTime() + KOREA_OFFSET_MS);
+    const today = Date.UTC(koreaTime.getUTCFullYear(), koreaTime.getUTCMonth(), koreaTime.getUTCDate());
+    let year = Math.max(2027, koreaTime.getUTCFullYear());
+    if (today > lastOctoberSaturday(year)) year += 1;
 
-    if (diffDays > 0) {
-      numberEl.innerText = `D-${diffDays}`;
-    } else if (diffDays === 0) {
-      numberEl.innerText = 'D-DAY';
-    } else {
-      numberEl.innerText = `D+${Math.abs(diffDays)}`;
-    }
-
-    const y = EXAM_DATE.getFullYear();
-    const m = EXAM_DATE.getMonth() + 1;
-    const d = EXAM_DATE.getDate();
-    dateEl.innerText = `${y}년 ${m}월 ${d}일 시행 예정 (변경될 수 있음)`;
+    const examDay = lastOctoberSaturday(year);
+    const daysLeft = (examDay - today) / DAY_MS;
+    const round = 38 + (year - 2027);
+    document.getElementById('ddayExamName').innerText = `제${round}회 공인중개사 자격시험`;
+    document.getElementById('ddayNumber').innerText = daysLeft === 0 ? 'D-DAY' : `D-${daysLeft}`;
+    document.getElementById('ddayDate').innerText =
+      `${year}년 10월 ${new Date(examDay).getUTCDate()}일(토) 시행 예정`;
   }
 
   updateDday();
+  setInterval(updateDday, 1000 * 60);
 </script>
 
 <script src="config.js"></script>
