@@ -29,7 +29,7 @@ const pastExamBank = (() => {
     }));
   }
 
-  async function weekQuestions(subject, week, hasBankQuestions) {
+  async function weekQuestions(subject, week) {
     const legacyRequest = fetch(`${AIEXAM_API}/exam-questions?subject_id=${encodeURIComponent(subject)}&week_no=${week}`, {
       headers: { Authorization: `Bearer ${aiexamGetToken()}` }
     }).then(response => {
@@ -43,9 +43,9 @@ const pastExamBank = (() => {
       explanation: row.explanation
     })));
     const [legacy, bank] = await Promise.allSettled([
-      legacyRequest, hasBankQuestions ? questions(subject, { week }) : Promise.resolve([])
+      legacyRequest, questions(subject, { week })
     ]);
-    const combined = [...(legacy.value || []), ...(bank.value || [])];
+    const combined = [...(bank.value || []), ...(legacy.value || [])];
     if (!combined.length && (legacy.status === 'rejected' || bank.status === 'rejected')) {
       throw legacy.reason || bank.reason;
     }
@@ -129,8 +129,9 @@ const pastExamBank = (() => {
       if (mode === 'CURRENT_CHAPTER') {
         const week = getWeek();
         if (!week || week.isExam) throw new Error('시험 주차를 제외한 강의 주차를 선택해 주세요.');
-        const exam = await weekQuestions(subject, week.weekNo, Boolean(bank.weeks[week.weekNo]));
+        const exam = await weekQuestions(subject, week.weekNo);
         if (!exam.length) throw new Error('이 주차에 공개된 기출문제가 없습니다. 시험 모드에서 연도별 기출시험을 선택해 주세요.');
+        if (exam.length > perSession) throw new Error('우측 기출문제 버튼에서 연도별 시험 또는 전체 문항 회차를 선택해 주세요.');
         return { title: `[${week.name}] 기출문제 실전 모의고사`, exam };
       }
       const entry = modes.get(mode);
@@ -151,14 +152,14 @@ const pastExamBank = (() => {
     return { launch, count: mode => modes.get(mode)?.count };
   }
 
-  function showPapers(container, subject, papers, start, onError) {
+  function showExamList(container, heading, emptyText, rows, start, onError) {
     const yearList = document.createElement('section');
-    yearList.setAttribute('aria-label', '연도별 기출시험');
+    yearList.setAttribute('aria-label', heading);
     const yearTitle = document.createElement('h3');
-    yearTitle.textContent = '연도별 기출시험';
+    yearTitle.textContent = heading;
     yearList.append(yearTitle);
-    if (!papers.length) yearList.append(document.createTextNode('검토가 완료되어 공개된 시험지가 아직 없습니다.'));
-    function appendRow(title, note, load) {
+    if (!rows.length) yearList.append(document.createTextNode(emptyText));
+    for (const { title, note, load } of rows) {
       const row = document.createElement('div');
       row.className = 'exam-quiz-week-item';
       const label = document.createElement('span');
@@ -186,15 +187,49 @@ const pastExamBank = (() => {
       row.append(label, count, button);
       yearList.append(row);
     }
-    for (const paper of papers) {
-      appendRow(`${paper.year}년 ${paper.form}형 기출시험`, `공개 ${paper.count}문항`, () => questions(subject, { paper: paper.id }));
-    }
-    if (papers.length) {
-      const yearCount = new Set(papers.map(paper => paper.year)).size;
-      appendRow('연도 혼합 기출시험', yearCount > 1 ? `${yearCount}개 연도 · 최대 40문항` : '현재 공개된 연도 1개', () => mixYears(subject, papers));
-    }
-    container.prepend(yearList);
+    container.replaceChildren(yearList);
   }
 
-  return { rpc, answers, isCorrect, catalog, questions, weekQuestions, timerModes, showPapers };
+  function showPapers(container, subject, papers, start, onError) {
+    const rows = papers.map(paper => ({
+      title: `${paper.year}년 ${paper.form}형 기출시험`,
+      note: `공개 ${paper.count}문항`,
+      load: () => questions(subject, { paper: paper.id })
+    }));
+    if (papers.length) {
+      const yearCount = new Set(papers.map(paper => paper.year)).size;
+      rows.push({
+        title: '연도 혼합 기출시험',
+        note: yearCount > 1 ? `${yearCount}개 연도 · 최대 40문항` : '현재 공개된 연도 1개',
+        load: () => mixYears(subject, papers)
+      });
+    }
+    showExamList(container, '연도별 기출시험', '검토가 완료되어 공개된 시험지가 아직 없습니다.', rows, start, onError);
+  }
+
+  function showWeekPapers(container, exam, start, onError) {
+    const groups = new Map();
+    for (const question of exam) {
+      const key = question.year == null ? '연도 미등록 기출문제' : `${question.year}년 ${question.form}형 기출시험`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(question);
+    }
+    const rows = [];
+    function appendSessions(label, questions) {
+      const size = 200;
+      for (let offset = 0; offset < questions.length; offset += size) {
+        const part = questions.slice(offset, offset + size);
+        rows.push({
+          title: questions.length > size ? `${label} ${offset / size + 1}회차` : label,
+          note: `공개 ${part.length}문항`,
+          load: () => part
+        });
+      }
+    }
+    for (const [label, questions] of groups) appendSessions(label, questions);
+    if (groups.size > 1) appendSessions('이 주차 전체 기출시험', exam);
+    showExamList(container, '연도별 문항', '이 주차에 연결된 공개 기출문제가 없습니다.', rows, start, onError);
+  }
+
+  return { rpc, answers, isCorrect, catalog, questions, weekQuestions, timerModes, showPapers, showWeekPapers };
 })();

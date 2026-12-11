@@ -2550,7 +2550,7 @@
 
   <script src="config.js"></script>
 <script src="auth.js"></script>
-<script src="past-exam-bank.js?v=2027-1"></script>
+<script src="past-exam-bank.js?v=2027-2"></script>
 <script src="exam-study-questions.js?v=2027-1"></script>
   <script>
     /* ==========================================================
@@ -4196,17 +4196,7 @@ ${lectureText}
 
     weekPredictionBtn.onclick = () => generateAndLaunchAiExam(true);
     bannerAiGenBtn.onclick = () => generateAndLaunchAiExam();
-    weekPastBtn.onclick = async () => {
-      weekPastBtn.disabled = true;
-      try {
-        const { title, exam } = await timerExamModes.launch('CURRENT_CHAPTER');
-        openOfficialExamPopup(title, '선택 주차 기출문제', exam);
-      } catch (error) {
-        showToast(error.message, '⚠️');
-      } finally {
-        weekPastBtn.disabled = false;
-      }
-    };
+    weekPastBtn.onclick = openWeeklyPastExams;
     updateWeekPracticeLabel();
 
     const timerExamModes = pastExamBank.timerModes(examModeSelect, SUBJECT_ID, () => LAW_DATA.find(c => c.id === currentCategory));
@@ -4323,9 +4313,40 @@ ${lectureText}
     const closeExamMaterialsModalBtn = document.getElementById('closeExamMaterialsModalBtn');
     const examQuizWeekList = document.getElementById('examQuizWeekList');
 
+    const examModalTitle = examMaterialsModal.querySelector('h2');
+    const examModalHint = examMaterialsModal.querySelector('p');
+    let examListRevision = 0;
+
+    async function openWeeklyPastExams() {
+      const week = LAW_DATA.find(item => item.id === currentCategory);
+      if (!week || week.isExam) {
+        showToast('기출문제를 풀 강의 주차를 선택해 주세요.', '⚠️');
+        return;
+      }
+      const revision = ++examListRevision;
+      examModalTitle.textContent = `${week.weekNo}주차 기출문제`;
+      examModalHint.textContent = '이 주차에 연결된 공개 문항을 연도별로 선택하거나 모두 풀 수 있습니다.';
+      examQuizWeekList.textContent = '불러오는 중…';
+      examMaterialsModal.classList.add('show');
+      try {
+        const rows = await pastExamBank.weekQuestions(SUBJECT_ID, week.weekNo);
+        if (revision !== examListRevision) return;
+        pastExamBank.showWeekPapers(examQuizWeekList, rows, (title, questions) => {
+          examMaterialsModal.classList.remove('show');
+          openOfficialExamPopup(`${week.weekNo}주차 · ${title}`, week.name, questions);
+        }, message => showToast(message, '⚠️'));
+      } catch (error) {
+        if (revision === examListRevision) examQuizWeekList.textContent = error.message;
+      }
+    }
+
     async function loadExamQuizSummary() {
-      examQuizWeekList.innerHTML = '<div class="exam-material-empty">불러오는 중...</div>';
+      const revision = ++examListRevision;
+      examModalTitle.textContent = '기출문제 풀기';
+      examModalHint.textContent = '연도별 공개 기출문제를 풀거나 목록 맨 아래에서 여러 연도의 문제를 섞어 응시하세요.';
+      examQuizWeekList.textContent = '불러오는 중…';
       const bank = await pastExamBank.catalog(SUBJECT_ID);
+      if (revision !== examListRevision) return;
       examQuizWeekList.replaceChildren();
       if (bank.unavailable) {
         examQuizWeekList.textContent = '기출시험 목록을 불러오지 못했습니다. 다시 열어 주세요.';
