@@ -163,6 +163,17 @@
       letter-spacing: 0.03em;
     }
 
+    .brand-badge {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      background: #8b5cf6;
+      border-radius: var(--radius-full);
+      color: #ffffff !important;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
     .header-controls {
       display: flex;
       align-items: center;
@@ -2034,6 +2045,7 @@
   <div id="authLoadingOverlay">확인 중...</div>
 
   <!-- Top Header -->
+      <span class="brand-badge">2026 합격 패스</span>
   <header>
     <div class="brand">
       <div class="brand-icon">
@@ -2550,7 +2562,7 @@
 
   <script src="config.js"></script>
 <script src="auth.js"></script>
-<script src="past-exam-bank.js?v=2027-2"></script>
+<script src="past-exam-bank.js?v=2027-3"></script>
 <script src="exam-study-questions.js?v=2027-1"></script>
   <script>
     /* ==========================================================
@@ -3752,6 +3764,9 @@ ${lectureText}
           });
         }
 
+        if (showAnswers) {
+          pastExamBank.addAiExplanation(qItem.querySelector('.explanation-box'), q, selectedOpt, callAiApi);
+        }
         officialPaperQuestionsGrid.appendChild(qItem);
       });
     }
@@ -3869,6 +3884,7 @@ ${lectureText}
           options: q.options,
           answer: q.answer,
           acceptedAnswers: q.acceptedAnswers,
+          source: q.source,
           explanation: q.explanation,
           studentAnswer: userAnswers[q.id] || null
         }));
@@ -4547,7 +4563,7 @@ ${lectureText}
           <div class="eh-question-block">
             <div class="eh-q-text">
               Q${idx + 1}. ${escapeHtmlAttr(q.question)}
-              <span class="eh-status-badge ${isCorrect ? 'correct' : 'wrong'}">${isCorrect ? '정답' : '오답'}</span>
+              <span class="eh-status-badge ${isCorrect ? 'correct' : 'wrong'}">${q.studentAnswer == null ? '미응답' : isCorrect ? '정답' : '오답'}</span>
             </div>
             ${q.options.map((opt, i) => {
               const optNum = i + 1;
@@ -4576,6 +4592,10 @@ ${lectureText}
         </div>
         ${questionsHtml}
       `;
+      examHistoryPrintArea.querySelectorAll('.eh-explanation').forEach((element, index) => {
+        const question = attempt.questions[index];
+        pastExamBank.addAiExplanation(element, question, question.studentAnswer, callAiApi);
+      });
     }
 
     examHistoryBtn.addEventListener('click', () => {

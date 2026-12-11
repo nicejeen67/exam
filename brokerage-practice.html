@@ -2538,7 +2538,7 @@
 
   <script src="config.js"></script>
 <script src="auth.js"></script>
-<script src="past-exam-bank.js?v=2027-2"></script>
+<script src="past-exam-bank.js?v=2027-3"></script>
 <script src="exam-study-questions.js?v=2027-1"></script>
   <script>
     /* ==========================================================
@@ -3740,6 +3740,9 @@ ${lectureText}
           });
         }
 
+        if (showAnswers) {
+          pastExamBank.addAiExplanation(qItem.querySelector('.explanation-box'), q, selectedOpt, callAiApi);
+        }
         officialPaperQuestionsGrid.appendChild(qItem);
       });
     }
@@ -3857,6 +3860,7 @@ ${lectureText}
           options: q.options,
           answer: q.answer,
           acceptedAnswers: q.acceptedAnswers,
+          source: q.source,
           explanation: q.explanation,
           studentAnswer: userAnswers[q.id] || null
         }));
@@ -4535,7 +4539,7 @@ ${lectureText}
           <div class="eh-question-block">
             <div class="eh-q-text">
               Q${idx + 1}. ${escapeHtmlAttr(q.question)}
-              <span class="eh-status-badge ${isCorrect ? 'correct' : 'wrong'}">${isCorrect ? '정답' : '오답'}</span>
+              <span class="eh-status-badge ${isCorrect ? 'correct' : 'wrong'}">${q.studentAnswer == null ? '미응답' : isCorrect ? '정답' : '오답'}</span>
             </div>
             ${q.options.map((opt, i) => {
               const optNum = i + 1;
@@ -4564,6 +4568,10 @@ ${lectureText}
         </div>
         ${questionsHtml}
       `;
+      examHistoryPrintArea.querySelectorAll('.eh-explanation').forEach((element, index) => {
+        const question = attempt.questions[index];
+        pastExamBank.addAiExplanation(element, question, question.studentAnswer, callAiApi);
+      });
     }
 
     examHistoryBtn.addEventListener('click', () => {
