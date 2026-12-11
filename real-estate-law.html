@@ -1677,7 +1677,8 @@
       width: 96vw;
       max-width: 1440px;
       height: 94vh;
-      background: #f8fafc;
+      max-height: 100%;
+      background: #fff;
       border-radius: 12px;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
       display: flex;
@@ -1722,10 +1723,12 @@
 
     .official-exam-body {
       display: grid;
-      grid-template-columns: 1fr 340px;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      grid-template-rows: minmax(0, 1fr);
       flex: 1;
+      min-height: 0;
       overflow: hidden;
-      background: #cbd5e1;
+      background: #fff;
       gap: 12px;
       padding: 12px;
     }
@@ -1733,9 +1736,7 @@
     /* Authentic Exam Paper Container */
     .paper-scroll-view {
       overflow-y: auto;
-      padding-right: 4px;
-      display: flex;
-      justify-content: center;
+      background: #fff;
     }
 
     .authentic-paper {
@@ -1743,6 +1744,7 @@
       width: 100%;
       max-width: 960px;
       min-height: 100%;
+      margin-inline: auto;
       padding: 36px 40px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
       border: 1px solid #e2e8f0;
@@ -1998,7 +2000,30 @@
         display: none;
       }
       .official-exam-body {
-        grid-template-columns: 1fr 280px;
+        grid-template-columns: minmax(0, 1fr) 280px;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .official-exam-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 12px;
+      }
+
+      .official-exam-body {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) min(30%, 220px);
+        padding: 8px;
+      }
+
+      .authentic-paper {
+        padding: 16px;
+      }
+
+      .omr-header,
+      .omr-candidate-info {
+        padding: 4px 8px;
       }
     }
   </style>
@@ -2928,6 +2953,7 @@
         max_tokens: 6500,
         messages: [{ role: 'user', content: prompt }]
       };
+      if (model === 'claude-sonnet-5-5') payload.thinking = { type: 'between_tools' };
       if (systemInstruction) payload.system = systemInstruction;
 
       const res = await fetch(endpoint, {
@@ -2949,8 +2975,13 @@
       }
 
       const data = await res.json();
-      const text = data.content?.[0]?.text || '';
-      return text;
+      if (data.stop_reason === 'max_tokens') {
+        throw new Error('Claude 응답이 토큰 한도에서 중단되었습니다. 질문을 짧게 하거나 한 번에 생성할 문제 수를 줄여주세요.');
+      }
+      return (data.content || [])
+        .filter(block => block.type === 'text')
+        .map(block => block.text)
+        .join('');
     }
 
     /* Unified dispatcher: routes the call to whichever provider is currently active */
@@ -2969,7 +3000,9 @@
         if (error instanceof TypeError) throw new Error('AI 서버에 연결할 수 없습니다. 네트워크와 제공사 접근 설정을 확인해주세요.');
         throw new Error(error.message.split(apiKey.trim()).join('[가림]'));
       }
-      if (!response.trim()) throw new Error('AI 서버에서 빈 응답을 받았습니다.');
+      if (!response.trim()) {
+        throw new Error(`${AI_PROVIDERS[activeProvider].label} (${model})에서 답변 텍스트를 받지 못했습니다. 질문을 짧게 바꿔 다시 시도해주세요.`);
+      }
       return response;
     }
 
