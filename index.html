@@ -567,8 +567,29 @@ footer {
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <script>
-  const splitSubjectIds = ['real-estate-intro', 'real-estate-law', 'real-estate-public-law'];
-  const subjectPage = id => splitSubjectIds.includes(id) ? `${id}-1.html` : `${id}.html`;
+  const splitSubjects = new Map([
+    ['real-estate-intro', '부동산학개론'],
+    ['real-estate-law', '부동산민법'],
+    ['real-estate-public-law', '부동산공법']
+  ]);
+  const subjectPage = id => splitSubjects.has(id) ? `${id}-1.html` : `${id}.html`;
+
+  function learningFolderSubjects(subjects) {
+    const registered = new Map(subjects.map(subject => [subject.id, subject]));
+    return subjects.flatMap(subject => {
+      if (splitSubjects.has(subject.id)) {
+        const name = splitSubjects.get(subject.id);
+        const secondId = `${subject.id}-2`;
+        return [
+          { id: subject.id, name: `${name}1` },
+          { id: secondId, name: `${name}2`, pending: !registered.has(secondId) }
+        ];
+      }
+      if (subject.id.endsWith('-2') && splitSubjects.has(subject.id.slice(0, -2)) &&
+          registered.has(subject.id.slice(0, -2))) return [];
+      return [subject];
+    });
+  }
 
   function applyProfessorRestriction(user) {
     if (user.role !== 'professor') return; // 학생·관리자는 전 과목 자유 이용
@@ -599,14 +620,14 @@ footer {
     const grid = document.getElementById('myGrid');
     try {
       const folder = await aiexamRpc('ax_folder', { p_token: aiexamGetToken(), p_username: null });
-      grid.innerHTML = folder.subjects.map(s => {
+      grid.innerHTML = learningFolderSubjects(folder.subjects).map(s => {
         const fs = folder.files.filter(f => f.subject_id === s.id);
         const att = fs.filter(f => f.kind === 'attempt');
         const gen = fs.filter(f => f.kind === 'generated');
         const last = att[0];
         return `<div class="my-card">
           <h4>${esc(s.name)}</h4>
-          <span class="meta">시험기록 ${att.length}개 · 생성모의고사 ${gen.length}개${last ? ` · 최근 ${new Date(last.created_at).toLocaleDateString('ko-KR')}` : ''}</span>
+          <span class="meta">${s.pending ? '교안·시험 기록 연동 대기 중' : `시험기록 ${att.length}개 · 생성모의고사 ${gen.length}개${last ? ` · 최근 ${new Date(last.created_at).toLocaleDateString('ko-KR')}` : ''}`}</span>
           <div class="links"><a class="subject-exam-link" href="${esc(subjectPage(s.id))}">모의고사 풀기 →</a>${fs.length ? `<a href="my.html#${s.id}">폴더 보기</a>` : ''}</div>
         </div>`;
       }).join('');
