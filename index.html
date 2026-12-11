@@ -439,11 +439,8 @@ footer {
 .my-card:hover { border-color: var(--gold); }
 .my-card h4 { font-size: .9rem; font-weight: 700; }
 .my-card .meta { font-size: .76rem; color: var(--text-muted); }
-.my-card .best { font-size: 1.2rem; font-weight: 800; color: var(--signal); }
-.my-card .best.none { color: var(--text-faint); font-size: .85rem; font-weight: 600; }
 .my-card .links { display: flex; gap: 10px; font-size: .78rem; margin-top: 2px; }
 .my-card .links a { color: var(--gold); }
-.station-rec { display: inline-block; margin-left: 8px; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--signal-soft); color: var(--signal); vertical-align: middle; }
 
 #authLoadingOverlay {
   position: fixed;
@@ -606,14 +603,9 @@ footer {
         const fs = folder.files.filter(f => f.subject_id === s.id);
         const att = fs.filter(f => f.kind === 'attempt');
         const gen = fs.filter(f => f.kind === 'generated');
-        const scores = att.map(f => f.score).filter(x => typeof x === 'number');
-        const best = scores.length ? Math.max(...scores) : null;
         const last = att[0];
-        const station = document.querySelector(`.station[href="${s.id}.html"] .station-body h3`);
-        if (station && att.length) station.insertAdjacentHTML('beforeend', `<span class="station-rec">응시 ${att.length}회 · 최고 ${best}점</span>`);
         return `<div class="my-card">
           <h4>${esc(s.name)}</h4>
-          ${best === null ? '<span class="best none">아직 응시 기록 없음</span>' : `<span class="best">최고 ${best}점</span>`}
           <span class="meta">시험기록 ${att.length}개 · 생성모의고사 ${gen.length}개${last ? ` · 최근 ${new Date(last.created_at).toLocaleDateString('ko-KR')}` : ''}</span>
           <div class="links"><a class="subject-exam-link" href="${esc(subjectPage(s.id))}">모의고사 풀기 →</a>${fs.length ? `<a href="my.html#${s.id}">폴더 보기</a>` : ''}</div>
         </div>`;
