@@ -2534,6 +2534,7 @@
 
   <script src="config.js"></script>
 <script src="auth.js"></script>
+<script src="past-exam-bank.js"></script>
   <script>
     /* ==========================================================
        1. DATA DEFINITIONS (감정평가론 6개 단원 & 예상문제 & AI 지식 베이스)
@@ -3675,10 +3676,10 @@ ${lectureText}
 
           let markBadge = '';
           if (showAnswers) {
-            if (optNum === q.answer) {
+            if (pastExamBank.isCorrect(q, optNum)) {
               optClass += ' correct-opt';
               markBadge = ' <strong style="color:#16a34a; margin-left:4px;">[정답 ✔]</strong>';
-            } else if (isSelected && optNum !== q.answer) {
+            } else if (isSelected && !pastExamBank.isCorrect(q, optNum)) {
               optClass += ' wrong-opt';
               markBadge = ' <strong style="color:#dc2626; margin-left:4px;">[내 오답 ✖]</strong>';
             }
@@ -3694,11 +3695,11 @@ ${lectureText}
 
         let explanationHtml = '';
         if (showAnswers) {
-          const isCorrect = selectedOpt === q.answer;
+          const isCorrect = pastExamBank.isCorrect(q, selectedOpt);
           explanationHtml = `
             <div class="explanation-box ${isCorrect ? '' : 'wrong'}" style="margin-top: 10px; font-size: 12.5px; line-height: 1.6;">
               <div style="font-weight: 800; margin-bottom: 4px;">
-                ${isCorrect ? '✅ [정답 문항]' : '❌ [오답 문항 - 정답: ' + CIRCLED_NUMS[q.answer - 1] + '번]'}
+                ${isCorrect ? '✅ [정답 문항]' : '❌ [오답 문항 - 정답: ' + pastExamBank.answers(q).map(answer => CIRCLED_NUMS[answer - 1]).join(', ') + '번]'}
               </div>
               <div>${escapeHtmlAttr(q.explanation)}</div>
             </div>
@@ -3710,7 +3711,7 @@ ${lectureText}
         qItem.innerHTML = `
           <div class="paper-q-title">
             <span class="paper-q-num">${idx + 1}.</span>
-            <span>${escapeHtmlAttr(q.question)}</span>
+            <span style="white-space:pre-line">${escapeHtmlAttr(q.question)}</span>
             ${sourceTag}
           </div>
           <div class="paper-options">
@@ -3756,7 +3757,7 @@ ${lectureText}
           if (isMarked) bubbleClass += ' marked';
 
           if (showAnswers) {
-            if (i === q.answer) {
+            if (pastExamBank.isCorrect(q, i)) {
               bubbleClass += ' correct-marked';
             }
           }
@@ -3806,7 +3807,7 @@ ${lectureText}
       const totalCount = activeQuestions.length;
 
       activeQuestions.forEach(q => {
-        if (userAnswers[q.id] === q.answer) {
+        if (pastExamBank.isCorrect(q, userAnswers[q.id])) {
           correctCount++;
         }
       });
@@ -3849,6 +3850,7 @@ ${lectureText}
           question: q.question,
           options: q.options,
           answer: q.answer,
+          acceptedAnswers: q.acceptedAnswers,
           explanation: q.explanation,
           studentAnswer: userAnswers[q.id] || null
         }));
@@ -4263,12 +4265,12 @@ ${lectureText}
         const res = await fetch(`${AIEXAM_API}/exam-questions/summary?subject_id=${SUBJECT_ID}`, {
           headers: { Authorization: `Bearer ${aiexamGetToken()}` }
         });
-        const summary = await res.json();
+        const [summary, bank] = await Promise.all([res.ok ? res.json() : [], pastExamBank.catalog(SUBJECT_ID)]);
         const countByWeek = {};
         summary.forEach(s => { countByWeek[s.week_no] = s.count; });
 
         examQuizWeekList.innerHTML = QUIZ_ELIGIBLE_WEEKS.map(w => {
-          const count = countByWeek[w.weekNo] || 0;
+          const count = (countByWeek[w.weekNo] || 0) + (Number(bank.weeks[w.weekNo]) || 0);
           return `
             <div class="exam-quiz-week-item">
               <span class="eq-title">${escapeHtmlAttr(w.name)}</span>
@@ -4279,21 +4281,27 @@ ${lectureText}
         }).join('');
 
         examQuizWeekList.querySelectorAll('.eq-go-btn:not(:disabled)').forEach(btn => {
-          btn.addEventListener('click', () => startExamQuiz(parseInt(btn.dataset.week, 10)));
+          btn.addEventListener('click', () => startExamQuiz(parseInt(btn.dataset.week, 10), Boolean(bank.weeks[btn.dataset.week])));
         });
+        pastExamBank.showPapers(examQuizWeekList, SUBJECT_ID, bank.papers, (title, questions) => {
+          examMaterialsModal.classList.remove('show');
+          openOfficialExamPopup(title, '연도별 기출시험', questions);
+        }, message => showToast(message, '⚠️'));
       } catch (e) {
         examQuizWeekList.innerHTML = '<div class="exam-material-empty">목록을 불러오지 못했습니다.</div>';
       }
     }
 
-    async function startExamQuiz(weekNo) {
+    async function startExamQuiz(weekNo, hasBankQuestions) {
       try {
         const res = await fetch(`${AIEXAM_API}/exam-questions?subject_id=${SUBJECT_ID}&week_no=${weekNo}`, {
           headers: { Authorization: `Bearer ${aiexamGetToken()}` }
         });
-        if (!res.ok) { showToast('문제를 불러오지 못했습니다.', '⚠️'); return; }
-        const rows = await res.json();
-        if (rows.length === 0) { showToast('등록된 기출문제가 없습니다.', '📭'); return; }
+        const [rows, bankQuestions] = await Promise.all([
+          res.ok ? res.json() : [],
+          hasBankQuestions ? pastExamBank.questions(SUBJECT_ID, { week: weekNo }) : []
+        ]);
+        if (!rows.length && !bankQuestions.length) { showToast('응시할 수 있는 기출문제가 없습니다.', '📭'); return; }
 
         const qList = rows.map(r => ({
           id: r.id,
@@ -4305,7 +4313,7 @@ ${lectureText}
 
         const weekInfo = LAW_DATA.find(w => w.weekNo === weekNo);
         examMaterialsModal.classList.remove('show');
-        openOfficialExamPopup(`[${weekInfo.name}] 기출문제 실전 모의고사`, `${weekInfo.name} 기출엄선`, qList);
+        openOfficialExamPopup(`[${weekInfo.name}] 기출문제 실전 모의고사`, `${weekInfo.name} 기출엄선`, [...qList, ...bankQuestions]);
       } catch (e) {
         showToast('서버에 연결할 수 없습니다.', '⚠️');
       }
@@ -4495,7 +4503,7 @@ ${lectureText}
       const passLabel = attempt.score >= 60 ? '🎉 합격 기준 통과' : '⚠️ 과락/보완 필요';
 
       const questionsHtml = attempt.questions.map((q, idx) => {
-        const isCorrect = q.studentAnswer === q.answer;
+        const isCorrect = pastExamBank.isCorrect(q, q.studentAnswer);
         return `
           <div class="eh-question-block">
             <div class="eh-q-text">
@@ -4505,9 +4513,9 @@ ${lectureText}
             ${q.options.map((opt, i) => {
               const optNum = i + 1;
               let cls = '';
-              if (optNum === q.answer) cls = 'eh-correct';
+              if (pastExamBank.isCorrect(q, optNum)) cls = 'eh-correct';
               else if (optNum === q.studentAnswer) cls = 'eh-wrong-picked';
-              return `<div class="eh-opt ${cls}">${optNum}. ${escapeHtmlAttr(opt)}${optNum === q.studentAnswer ? ' (내가 선택함)' : ''}${optNum === q.answer ? ' ✓ 정답' : ''}</div>`;
+              return `<div class="eh-opt ${cls}">${optNum}. ${escapeHtmlAttr(opt)}${optNum === q.studentAnswer ? ' (내가 선택함)' : ''}${pastExamBank.isCorrect(q, optNum) ? ' ✓ 정답' : ''}</div>`;
             }).join('')}
             <div class="eh-explanation"><strong>해설:</strong> ${escapeHtmlAttr(q.explanation)}</div>
           </div>
@@ -4582,7 +4590,7 @@ ${lectureText}
         return;
       }
 
-      const wrongQuestions = currentAttemptDetail.questions.filter(q => q.studentAnswer !== q.answer);
+      const wrongQuestions = currentAttemptDetail.questions.filter(q => !pastExamBank.isCorrect(q, q.studentAnswer));
       if (wrongQuestions.length === 0) {
         examHistoryAiAnalysisBox.style.display = 'block';
         examHistoryAiAnalysisBox.innerHTML = '🎉 오답이 없습니다! 모든 문항을 맞혔습니다.';
@@ -4596,7 +4604,7 @@ ${lectureText}
 
       try {
         const wrongSummary = wrongQuestions.map((q, i) =>
-          `${i + 1}. 문제: ${q.question}\n   학생이 고른 답: ${q.options[q.studentAnswer - 1] || '무응답'}\n   정답: ${q.options[q.answer - 1]}\n   해설: ${q.explanation}`
+          `${i + 1}. 문제: ${q.question}\n   학생이 고른 답: ${q.options[q.studentAnswer - 1] || '무응답'}\n   정답: ${pastExamBank.answers(q).map(answer => q.options[answer - 1]).join(' / ')}\n   해설: ${q.explanation}`
         ).join('\n\n');
 
         const systemInstruction = '당신은 공인중개사 시험 과목의 학습 코치입니다. 학생이 틀린 문제들을 보고, 어떤 개념을 헷갈렸는지, 공통적인 취약 부분이 무엇인지 진단하고 다음에 무엇을 복습하면 좋을지 간결하게 조언해주세요.';

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기출문제 검토 | AI EXAM</title>
+<style>
+  body{font:1rem/1.55 system-ui,sans-serif;background:#f4f6fa;color:#17233a;margin:0}
+  header,main{max-width:70rem;margin:auto;padding:1rem 1.5rem}
+  header a{color:#1e4b96} h1{margin:.5rem 0 1rem}
+  article,section,details{background:white;border:1px solid #d8e0ed;border-radius:.6rem;padding:1rem;margin:1rem 0}
+  label{display:block;margin:.6rem 0} input,select,button,textarea{font:inherit}
+  input:not([type=checkbox]),select,textarea{box-sizing:border-box;max-width:100%;padding:.3rem .5rem;border:1px solid #8496b1;border-radius:.25rem}
+  textarea{width:100%;min-height:5rem} article input:not([type=checkbox]){width:100%}
+  button{cursor:pointer;background:#194887;color:white;border:0;border-radius:.35rem;padding:.4rem .8rem;margin-right:.35rem}
+  button:disabled{opacity:.55;cursor:wait} pre{white-space:pre-wrap;overflow-wrap:anywhere}
+  summary{cursor:pointer} [role=status]{font-weight:600} article h3{margin:.1rem 0 .4rem}
+</style>
+<header><a href="prof.html">교수 폴더</a></header>
+<main>
+  <h1>연도별 기출문제 검토</h1>
+  <label>시험지 <select id="papers"><option value="">시험지 선택</option></select></label>
+  <p id="status" role="status"></p>
+  <div id="paper"></div>
+</main>
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<script src="past-exam-bank.js"></script>
+<script>
+  const papers = document.getElementById('papers');
+  const status = document.getElementById('status');
+  const view = document.getElementById('paper');
+  const put = text => { status.textContent = text; };
+  let openRevision = 0;
+
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function field(container, label, tag, value = '') {
+    const row = element('label', label + ' ');
+    const input = element(tag);
+    input.value = value;
+    row.append(input);
+    container.append(row);
+    return input;
+  }
+
+  function renderQuestion(paper, question = {}) {
+    const card = element('article');
+    card.append(element('h3', question.number ? `원본 ${question.number}번` : '문항 추가'));
+    const number = question.number ? null : field(card, '원본 문항 번호', 'input');
+    if (number) { number.type = 'number'; number.min = 1; number.max = 200; number.required = true; }
+    const stem = field(card, '문제', 'textarea', question.question);
+    const options = Array.from({ length: 5 }, (_, i) => field(card, `보기 ${i + 1}`, 'input', question.options?.[i]));
+    const answer = field(card, '공식 정답 번호 (복수 정답 예시 2, 4)', 'input', question.acceptedAnswers?.join(', '));
+    const explanation = field(card, '해설', 'textarea', question.explanation);
+    const weeks = [];
+    if (paper.courses.length) {
+      const details = element('details');
+      details.append(element('summary', '출제 주차 확인 및 선택'));
+      for (const course of paper.courses) {
+        details.append(element('h4', course.name));
+        for (let week = 1; week < 15; week++) {
+          if (week === 8) continue;
+          const previous = question.weeks?.find(item => item.subjectId === course.id && item.week === week);
+          const title = course.weeks.find(item => item.number === week)?.title;
+          const checkbox = element('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = previous?.approved || false;
+          const label = element('label');
+          label.append(checkbox, ` ${week}주차${title ? ' · ' + title : ''}${previous && !previous.approved ? ' · 추천' : ''}`);
+          details.append(label);
+          weeks.push({ checkbox, subjectId: course.id, week, previous });
+        }
+      }
+      card.append(details);
+    }
+    const save = element('button', question.approved ? '검토 완료 상태로 저장' : '검토 완료 및 공개');
+    const draft = element('button', '비공개로 저장');
+    const message = element('span');
+    message.setAttribute('role', 'status');
+    async function persist(approved) {
+      const acceptedAnswers = answer.value.split(/[\s,]+/).filter(Boolean).map(Number);
+      const sourceNumber = question.number || Number(number.value);
+      if (!Number.isInteger(sourceNumber) || sourceNumber < 1 || sourceNumber > 200 || !stem.value.trim()
+          || acceptedAnswers.some(n => ![1, 2, 3, 4, 5].includes(n))
+          || (approved && (!acceptedAnswers.length || options.some(option => !option.value.trim())))) {
+        message.textContent = '문항 번호와 지문을 확인하세요. 공개하려면 보기 5개와 공식 정답이 필요합니다.';
+        return;
+      }
+      save.disabled = draft.disabled = true;
+      try {
+        await pastExamBank.rpc('ax_past_bank_save', { p_data: {
+          paperId: paper.id, number: sourceNumber, question: stem.value, options: options.map(option => option.value),
+          acceptedAnswers, explanation: explanation.value, approved,
+          weeks: weeks.filter(item => item.checkbox.checked || item.previous?.approved).map(item => ({
+            subjectId: item.subjectId, week: item.week, approved: item.checkbox.checked
+          }))
+        } });
+        if (number) {
+          number.disabled = true;
+          question.number = sourceNumber;
+          card.querySelector('h3').textContent = `원본 ${sourceNumber}번`;
+        }
+        save.textContent = approved ? '검토 완료 상태로 저장' : '검토 완료 및 공개';
+        message.textContent = approved ? '학생용 기출문제에 공개했습니다.' : '비공개 상태로 저장했습니다.';
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        save.disabled = draft.disabled = false;
+      }
+    }
+    save.onclick = () => persist(true);
+    draft.onclick = () => persist(false);
+    card.append(save, draft, message);
+    return card;
+  }
+
+  async function openPaper(id) {
+    const revision = ++openRevision;
+    view.replaceChildren();
+    put(id ? '시험지를 불러오는 중입니다.' : '');
+    if (!id) return;
+    try {
+      const paper = await pastExamBank.rpc('ax_past_bank_review', { p_paper: Number(id) });
+      if (revision !== openRevision) return;
+      if (!paper) throw new Error('시험지를 열 수 없습니다.');
+      put(paper.sourceName);
+      const source = element('section');
+      if (paper.answerKeyUrl) {
+        const link = element('a', 'Q-Net 공식 정답표');
+        const url = new URL(paper.answerKeyUrl);
+        if (url.protocol === 'https:' && /(^|\.)q-net\.or\.kr$/.test(url.hostname)) {
+          link.href = url.href;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          source.append(link);
+        }
+      }
+      const transcript = element('details');
+      transcript.append(element('summary', 'OCR 원문 확인'), element('pre', paper.ocrText));
+      source.append(transcript);
+      const makeSuggestions = element('button', '교안 제목으로 주차 추천');
+      const suggestionCourse = element('select');
+      suggestionCourse.setAttribute('aria-label', '분류할 과목');
+      for (const course of paper.courses) {
+        const option = element('option', course.name);
+        option.value = course.id;
+        suggestionCourse.append(option);
+      }
+      makeSuggestions.onclick = async () => {
+        makeSuggestions.disabled = true;
+        try {
+          const count = await pastExamBank.rpc('ax_past_bank_suggest', { p_subject: suggestionCourse.value });
+          if (revision === openRevision) {
+            await openPaper(id);
+            put(`새 주차 추천 ${count}건을 만들었습니다. 문항에서 해당 주차를 확인해 선택하세요.`);
+          }
+        } catch (error) { put(error.message); }
+        finally { makeSuggestions.disabled = false; }
+      };
+      if (paper.courses.length) source.append(suggestionCourse, makeSuggestions);
+      const add = element('button', '누락 문항 직접 추가');
+      const cards = element('div');
+      add.onclick = () => {
+        const card = renderQuestion(paper);
+        cards.prepend(card);
+        card.querySelector('input').focus();
+      };
+      source.append(add);
+      cards.append(...paper.questions.map(question => renderQuestion(paper, question)));
+      view.append(source, cards);
+    } catch (error) { if (revision === openRevision) put(error.message); }
+  }
+
+  (async () => {
+    try {
+      const user = await aiexamRequireAuth(['professor', 'admin']);
+      if (!user) return;
+      const catalog = await pastExamBank.rpc('ax_past_bank_review');
+      for (const paper of catalog) {
+        const option = element('option', `${paper.year}년 ${paper.form}형 · ${paper.sourceName} · 공개 ${paper.approvedCount}/${paper.draftCount}`);
+        option.value = paper.id;
+        papers.append(option);
+      }
+      papers.onchange = () => openPaper(papers.value);
+      if (!catalog.length) put('등록된 연도별 시험지가 없습니다.');
+    } catch (error) { put(error.message); }
+  })();
+</script>
+</html>

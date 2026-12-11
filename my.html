@@ -129,6 +129,7 @@ h1 { font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; ga
 
 <script src="config.js"></script>
 <script src="auth.js"></script>
+<script src="past-exam-bank.js"></script>
 <script>
   const splitSubjectIds = ['real-estate-intro', 'real-estate-law', 'real-estate-public-law'];
   const subjectPage = id => splitSubjectIds.includes(id) ? `${id}-1.html` : `${id}.html`;
@@ -231,11 +232,11 @@ h1 { font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; ga
           : `${esc(f.student_name)} · ${dateStr(f.created_at)} · ${f.question_count}문항`;
         document.getElementById('viewBody').innerHTML = (f.questions || []).map((q, i) => {
           const picked = q.studentAnswer;
-          return `<div class="q-block"><div class="q-text">Q${i + 1}. ${esc(q.question)}${f.kind === 'attempt' ? (picked === q.answer ? ' <span class="score pass">정답</span>' : ' <span class="score fail">오답</span>') : ''}</div>
+          return `<div class="q-block"><div class="q-text">Q${i + 1}. ${esc(q.question)}${f.kind === 'attempt' ? (pastExamBank.isCorrect(q, picked) ? ' <span class="score pass">정답</span>' : ' <span class="score fail">오답</span>') : ''}</div>
             ${(q.options || []).map((o, j) => {
               const n = j + 1;
-              const cls = n === q.answer ? 'correct' : (n === picked ? 'wrong' : '');
-              return `<div class="opt ${cls}">${n}. ${esc(o)}${n === picked ? ' (내 선택)' : ''}${n === q.answer ? ' ✓' : ''}</div>`;
+              const cls = pastExamBank.isCorrect(q, n) ? 'correct' : (n === picked ? 'wrong' : '');
+              return `<div class="opt ${cls}">${n}. ${esc(o)}${n === picked ? ' (내 선택)' : ''}${pastExamBank.isCorrect(q, n) ? ' ✓' : ''}</div>`;
             }).join('')}
             ${q.explanation ? `<div class="expl"><b>해설</b> ${esc(q.explanation)}</div>` : ''}</div>`;
         }).join('');

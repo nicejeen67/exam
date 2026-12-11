@@ -173,6 +173,7 @@ details.week[open] > summary::before { content: '📂'; }
   <!-- 기출문제 등록 (본인 폴더일 때만) -->
   <section class="panel" id="examPanel" style="display:none">
     <h2>🧪 기출문제 올리기 <span class="tag">주차별로 파일에서 추출한 문제 중 최대 10개 선택 등록</span></h2>
+    <p><a class="btn" href="past-exam-review.html">연도별 기출문제 검토 및 주차 분류</a></p>
     <div class="upload-grid" style="grid-template-columns: 1.3fr .7fr;">
       <div class="field"><label for="eqSubject">과목</label><select id="eqSubject"></select></div>
       <div class="field"><label for="eqWeek">주차</label><select id="eqWeek"></select></div>
@@ -783,7 +784,7 @@ details.week[open] > summary::before { content: '📂'; }
 
       return `<section class="subject-block${sid === openSid ? ' open' : ''}" data-sid="${sid}">
         <div class="subject-head" title="클릭하면 이 과목만 펼쳐집니다"><h3>${esc(name)}</h3><span class="mono">${esc(folder.username)}/${esc(name)}/</span>
-          <span class="spacer"></span><a class="btn sm" href="${sid}.html">과목 페이지 →</a></div>
+          <span class="spacer"></span><a class="btn sm" href="${['real-estate-intro', 'real-estate-law', 'real-estate-public-law'].includes(sid) ? sid + '-1' : sid}.html">과목 페이지 →</a></div>
         <div class="subject-body">${matHtml}${qHtml}</div></section>`;
     }).join('');
 
