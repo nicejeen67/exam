@@ -2046,7 +2046,7 @@
         <span>시험 기록</span>
       </button>
 
-      <button id="examMaterialsBtn" class="api-key-btn" title="기출문제 풀기 (주차별 실전 모의고사)">
+      <button id="examMaterialsBtn" class="api-key-btn" title="기출문제 풀기 (연도별·연도 혼합)">
         <span class="api-key-icon">🧪</span>
         <span>기출문제 풀기</span>
       </button>
@@ -2189,6 +2189,15 @@
           <button class="remove-file-btn" id="removeExamFileBtn" title="업로드 파일 삭제">✖</button>
         </div>
 
+        <div class="form-group" aria-labelledby="weekPracticeLabel">
+          <p id="weekPracticeLabel" style="margin:0 0 8px;font-weight:700">선택 주차 연습</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px">
+            <button type="button" id="weekPredictionBtn" class="btn btn-primary">예상문제</button>
+            <button type="button" id="weekPastBtn" class="btn btn-success">기출문제</button>
+            <button type="button" id="bannerAiGenBtn" class="btn btn-ai">AI생성문제</button>
+          </div>
+        </div>
+
         <div class="form-group">
           <label for="examModeSelect">시험 모드 선택</label>
           <select id="examModeSelect" class="custom-select">
@@ -2228,9 +2237,6 @@
               <div class="lbl">합격 기준</div>
             </div>
           </div>
-          <button id="bannerAiGenBtn" class="btn btn-ai" style="width: 100%; padding: 10px; font-weight: 700; margin-top: 8px;">
-            <span>🎯</span> 현재 단원 AI 적중 예상문제 즉시 출제 & 응시
-          </button>
         </div>
 
         <!-- Questions container dynamically populated -->
@@ -2418,7 +2424,7 @@
       </div>
 
       <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;">
-        담당 교수가 등록한 주차별 기출문제를 실제 시험처럼 풀어보고, 제출 즉시 정답·오답과 해설을 확인할 수 있습니다.
+        연도별 공개 기출문제를 풀거나 목록 맨 아래에서 여러 연도의 문제를 섞어 응시하세요.
       </p>
 
       <div id="examQuizWeekList" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto;">
@@ -2532,7 +2538,8 @@
 
   <script src="config.js"></script>
 <script src="auth.js"></script>
-<script src="past-exam-bank.js"></script>
+<script src="past-exam-bank.js?v=2027-1"></script>
+<script src="exam-study-questions.js?v=2027-1"></script>
   <script>
     /* ==========================================================
        1. DATA DEFINITIONS (감정평가론 6개 단원 & 예상문제 & AI 지식 베이스)
@@ -3328,6 +3335,7 @@
     function selectCategory(catId) {
       currentCategory = catId;
       renderCategoryList();
+      updateWeekPracticeLabel();
       const cat = LAW_DATA.find(c => c.id === catId);
       showToast(`${cat.name}이(가) 선택되었습니다.`, '📚');
 
@@ -3932,19 +3940,37 @@ ${lectureText}
       return result.slice(0, count).map((q, i) => ({ ...q, id: idPrefix + (offset + i + 1) }));
     }
 
-    async function generateAndLaunchAiExam() {
+    const predictedByWeek = new Map();
+
+    async function generateAndLaunchAiExam(usePrepared = false) {
       const cur = LAW_DATA.find(c => c.id === currentCategory) || LAW_DATA[0];
 
       if (cur.isExam) {
         showToast('시험 기간 주차는 예상문제 출제 대상이 아닙니다. 다른 주차를 선택해주세요.', '⚠️');
         return;
       }
+      const savedKey = `${cur.id}:${cur.material?.id || cur.name}`;
+      if (usePrepared) {
+        const prepared = cur.questions.length ? cur.questions : examStudyQuestions.questions(SUBJECT_ID, cur.name);
+        const saved = predictedByWeek.get(savedKey);
+        if (prepared.length || saved?.length) {
+          openOfficialExamPopup(`[${cur.name}] 예상문제`, '선택 주차 예상문제', (prepared.length ? prepared : saved).slice(0, 5));
+          return;
+        }
+      }
       if (!hasActiveApiKey()) {
-        showToast('AI API 키가 등록되어 있지 않습니다. 상단 [🔑 API 키]에서 먼저 등록해주세요.', '⚠️');
+        if (usePrepared) {
+          const pack = examStudyQuestions.questions(SUBJECT_ID);
+          if (pack.length) {
+            openOfficialExamPopup('과목 기본 예상문제', '선택 주차에 연결된 예상문제 없음', pack);
+            return;
+          }
+        }
+        showToast('AI생성문제는 상단에서 API 키를 등록한 뒤 이용할 수 있습니다.', '⚠️');
         return;
       }
 
-      bannerAiGenBtn.disabled = true;
+      bannerAiGenBtn.disabled = weekPredictionBtn.disabled = true;
       const providerInfo = AI_PROVIDERS[activeProvider];
 
       try {
@@ -3991,6 +4017,7 @@ ${lectureText}
         const responseText = await callAiApi(prompt, systemInstruction);
 
         const aiPredictedQuestions = parseAiQuestions(responseText, `ai_pred_${cur.id}_`, 5);
+        if (usePrepared) predictedByWeek.set(savedKey, aiPredictedQuestions);
 
         appendMessage('ai', `
           <h4>✨ [${escapeHtmlAttr(cur.name)}] AI 출제위원 적중 예상문제 출제 완료!</h4>
@@ -3998,7 +4025,7 @@ ${lectureText}
         `);
 
         aiexamOpenGenerated(
-          `✨ [AI 적중] ${cur.name} 출제위원 실전 예상모의`,
+          usePrepared ? `[${cur.name}] 예상문제` : `[${cur.name}] AI생성문제`,
           `${cur.name} (AI 적중 모의)`,
           aiPredictedQuestions
         );
@@ -4007,7 +4034,7 @@ ${lectureText}
         appendMessage('ai', `<strong>예상문제 출제 실패</strong><br>${formatAiResponseToHtml(e.message)}`);
         showToast('예상문제 출제 실패 · AI 튜터에서 원인을 확인해주세요.', '⚠️');
       } finally {
-        bannerAiGenBtn.disabled = false;
+        bannerAiGenBtn.disabled = weekPredictionBtn.disabled = false;
       }
     }
 
@@ -4021,14 +4048,15 @@ ${lectureText}
     /* "AI모의고사" 버튼: 과목 전체 교안 범위에서 예상문제를 출제합니다. */
     async function generateFullSubjectAiExam() {
       if (!hasActiveApiKey()) {
-        showToast('AI API 키가 등록되어 있지 않습니다. 상단 [🔑 API 키]에서 먼저 등록해주세요.', '⚠️');
+        const pack = examStudyQuestions.questions(SUBJECT_ID);
+        if (pack.length) openOfficialExamPopup(`${examYearLabel}년 모의고사`, '과목 예상문제 5문항', pack);
         return;
       }
 
       genExamBtn.disabled = true;
       const providerInfo = AI_PROVIDERS[activeProvider];
-      const TOTAL_QUESTIONS = 40;
-      const BATCH_SIZE = 10;
+      const TOTAL_QUESTIONS = 5;
+      const BATCH_SIZE = 5;
 
       try {
         showToast('전체 주차 교안을 분석하는 중...', '📄');
@@ -4083,6 +4111,7 @@ ${lectureText}
 
           const responseText = await callAiApi(prompt, systemInstruction);
           allQuestions.push(...parseAiQuestions(responseText, 'ai_full_', thisBatchSize, allQuestions.length));
+          if (allQuestions.length < TOTAL_QUESTIONS) throw new Error('생성된 5지선다 문항이 5개보다 적습니다.');
         }
 
         appendMessage('ai', `
@@ -4097,8 +4126,14 @@ ${lectureText}
         );
         playSound('correct');
       } catch (e) {
-        appendMessage('ai', `<strong>AI모의고사 생성 실패</strong><br>${formatAiResponseToHtml(e.message)}`);
-        showToast('AI모의고사 생성 실패 · AI 튜터에서 원인을 확인해주세요.', '⚠️');
+        const pack = examStudyQuestions.questions(SUBJECT_ID);
+        if (pack.length) {
+          openOfficialExamPopup(`${examYearLabel}년 모의고사`, '과목 기본 예상문제 5문항', pack);
+          showToast('새 문제를 생성하지 못해 과목 기본 예상문제 5문항을 열었습니다.', '⚠️');
+        } else {
+          appendMessage('ai', `<strong>AI모의고사 생성 실패</strong><br>${formatAiResponseToHtml(e.message)}`);
+          showToast('AI모의고사 생성 실패 · AI 튜터에서 원인을 확인해주세요.', '⚠️');
+        }
       } finally {
         genExamBtn.disabled = false;
       }
@@ -4137,7 +4172,31 @@ ${lectureText}
     apiDeleteBtn.addEventListener('click', deleteApiKeySettings);
 
     /* Panel Buttons Wiring */
-    bannerAiGenBtn.addEventListener('click', generateAndLaunchAiExam);
+    const weekPredictionBtn = document.getElementById('weekPredictionBtn');
+    const weekPastBtn = document.getElementById('weekPastBtn');
+
+    function updateWeekPracticeLabel() {
+      const week = LAW_DATA.find(item => item.id === currentCategory);
+      document.getElementById('weekPracticeLabel').textContent = week
+        ? `${week.weekNo}주차 연습${week.name !== `${week.weekNo}주차` ? ' · ' + week.name : ''}`
+        : '선택 주차 연습';
+    }
+
+    weekPredictionBtn.onclick = () => generateAndLaunchAiExam(true);
+    bannerAiGenBtn.onclick = () => generateAndLaunchAiExam();
+    weekPastBtn.onclick = async () => {
+      weekPastBtn.disabled = true;
+      try {
+        const { title, exam } = await timerExamModes.launch('CURRENT_CHAPTER');
+        openOfficialExamPopup(title, '선택 주차 기출문제', exam);
+      } catch (error) {
+        showToast(error.message, '⚠️');
+      } finally {
+        weekPastBtn.disabled = false;
+      }
+    };
+    updateWeekPracticeLabel();
+
     const timerExamModes = pastExamBank.timerModes(examModeSelect, SUBJECT_ID, () => LAW_DATA.find(c => c.id === currentCategory));
     startTestBtn.addEventListener('click', startExam);
     genExamBtn.addEventListener('click', generateFullSubjectAiExam);
@@ -4252,51 +4311,18 @@ ${lectureText}
     const closeExamMaterialsModalBtn = document.getElementById('closeExamMaterialsModalBtn');
     const examQuizWeekList = document.getElementById('examQuizWeekList');
 
-    const QUIZ_ELIGIBLE_WEEKS = LAW_DATA.filter(w => !w.isExam);
-
     async function loadExamQuizSummary() {
       examQuizWeekList.innerHTML = '<div class="exam-material-empty">불러오는 중...</div>';
-      try {
-        const res = await fetch(`${AIEXAM_API}/exam-questions/summary?subject_id=${SUBJECT_ID}`, {
-          headers: { Authorization: `Bearer ${aiexamGetToken()}` }
-        });
-        const [summary, bank] = await Promise.all([res.ok ? res.json() : [], pastExamBank.catalog(SUBJECT_ID)]);
-        const countByWeek = {};
-        summary.forEach(s => { countByWeek[s.week_no] = s.count; });
-
-        examQuizWeekList.innerHTML = QUIZ_ELIGIBLE_WEEKS.map(w => {
-          const count = (countByWeek[w.weekNo] || 0) + (Number(bank.weeks[w.weekNo]) || 0);
-          return `
-            <div class="exam-quiz-week-item">
-              <span class="eq-title">${escapeHtmlAttr(w.name)}</span>
-              <span class="eq-count">${count > 0 ? `문제 ${count}개` : '미등록'}</span>
-              <button type="button" class="eq-go-btn" data-week="${w.weekNo}" ${count === 0 ? 'disabled' : ''}>응시하기</button>
-            </div>
-          `;
-        }).join('');
-
-        examQuizWeekList.querySelectorAll('.eq-go-btn:not(:disabled)').forEach(btn => {
-          btn.addEventListener('click', () => startExamQuiz(parseInt(btn.dataset.week, 10), Boolean(bank.weeks[btn.dataset.week])));
-        });
-        pastExamBank.showPapers(examQuizWeekList, SUBJECT_ID, bank.papers, (title, questions) => {
-          examMaterialsModal.classList.remove('show');
-          openOfficialExamPopup(title, '연도별 기출시험', questions);
-        }, message => showToast(message, '⚠️'));
-      } catch (e) {
-        examQuizWeekList.innerHTML = '<div class="exam-material-empty">목록을 불러오지 못했습니다.</div>';
+      const bank = await pastExamBank.catalog(SUBJECT_ID);
+      examQuizWeekList.replaceChildren();
+      if (bank.unavailable) {
+        examQuizWeekList.textContent = '기출시험 목록을 불러오지 못했습니다. 다시 열어 주세요.';
+        return;
       }
-    }
-
-    async function startExamQuiz(weekNo, hasBankQuestions) {
-      try {
-        const qList = await pastExamBank.weekQuestions(SUBJECT_ID, weekNo, hasBankQuestions);
-        if (!qList.length) { showToast('응시할 수 있는 기출문제가 없습니다.', '📭'); return; }
-        const weekInfo = LAW_DATA.find(w => w.weekNo === weekNo);
+      pastExamBank.showPapers(examQuizWeekList, SUBJECT_ID, bank.papers, (title, questions) => {
         examMaterialsModal.classList.remove('show');
-        openOfficialExamPopup(`[${weekInfo.name}] 기출문제 실전 모의고사`, `${weekInfo.name} 기출엄선`, qList);
-      } catch (e) {
-        showToast('서버에 연결할 수 없습니다.', '⚠️');
-      }
+        openOfficialExamPopup(title, '공개 기출문제', questions);
+      }, message => showToast(message, '⚠️'));
     }
 
     examMaterialsBtn.addEventListener('click', () => {
@@ -4616,7 +4642,8 @@ ${lectureText}
         currentUser.subject_id === SUBJECT_ID;
 
       weekUploadOpenBtn.style.display = isAssignedProfessor ? 'block' : 'none';
-      document.getElementById('genExamBtnLabel').innerText = `${examYearLabel}년 AI모의고사`;
+      updateWeekPracticeLabel();
+      document.getElementById('genExamBtnLabel').innerText = `${examYearLabel}년 모의고사 (5문항)`;
 
       aiexamRenderUserBar(document.getElementById('userBar'), currentUser);
       document.getElementById('authLoadingOverlay').style.display = 'none';

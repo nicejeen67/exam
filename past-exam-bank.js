@@ -52,6 +52,39 @@ const pastExamBank = (() => {
     return combined;
   }
 
+  function shuffle(rows) {
+    const copy = [...rows];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  async function mixYears(subject, papers) {
+    const years = new Map();
+    const seen = new Set();
+    const exams = await Promise.all(papers.map(paper => questions(subject, { paper: paper.id })));
+    for (const [i, exam] of exams.entries()) {
+      const year = papers[i].year;
+      if (!years.has(year)) years.set(year, []);
+      for (const row of exam) {
+        const key = row.question.replace(/\s+/g, '');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        years.get(year).push(row);
+      }
+    }
+    const buckets = shuffle([...years.values()].map(shuffle));
+    const mixed = [];
+    for (let round = 0; mixed.length < 40; round++) {
+      const entries = buckets.flatMap(bucket => bucket[round] ? [bucket[round]] : []);
+      if (!entries.length) break;
+      mixed.push(...entries.slice(0, 40 - mixed.length));
+    }
+    return mixed;
+  }
+
   function timerModes(select, subject, getWeek) {
     const modes = new Map();
     const perSession = 200; // Existing attempt storage supports up to 200 answers.
@@ -105,17 +138,11 @@ const pastExamBank = (() => {
       let exam;
       if (entry.paper != null) {
         exam = await questions(subject, { paper: entry.paper });
+      } else if (entry.mock) {
+        exam = await mixYears(subject, bank.papers);
       } else {
         const all = (await Promise.all(bank.papers.map(paper => questions(subject, { paper: paper.id })))).flat();
-        if (entry.mock) {
-          for (let i = all.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [all[i], all[j]] = [all[j], all[i]];
-          }
-          exam = all.slice(0, 40);
-        } else {
-          exam = all.slice(entry.part * perSession, (entry.part + 1) * perSession);
-        }
+        exam = all.slice(entry.part * perSession, (entry.part + 1) * perSession);
       }
       if (!exam.length) throw new Error('현재 공개된 문항이 없습니다. 기출문제 풀기에서 다른 시험을 선택해 주세요.');
       return { title: entry.title, exam };
@@ -131,15 +158,15 @@ const pastExamBank = (() => {
     yearTitle.textContent = '연도별 기출시험';
     yearList.append(yearTitle);
     if (!papers.length) yearList.append(document.createTextNode('검토가 완료되어 공개된 시험지가 아직 없습니다.'));
-    for (const paper of papers) {
+    function appendRow(title, note, load) {
       const row = document.createElement('div');
       row.className = 'exam-quiz-week-item';
       const label = document.createElement('span');
       label.className = 'eq-title';
-      label.textContent = `${paper.year}년 ${paper.form}형`;
+      label.textContent = title;
       const count = document.createElement('span');
       count.className = 'eq-count';
-      count.textContent = `검토 완료 ${paper.count}문항`;
+      count.textContent = note;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'eq-go-btn';
@@ -147,9 +174,9 @@ const pastExamBank = (() => {
       button.onclick = async () => {
         button.disabled = true;
         try {
-          const exam = await questions(subject, { paper: paper.id });
+          const exam = await load();
           if (!exam.length) throw new Error('응시할 수 있는 문항이 없습니다.');
-          start(`${label.textContent} 기출시험`, exam);
+          start(title, exam);
         } catch (error) {
           onError(error.message);
         } finally {
@@ -158,6 +185,13 @@ const pastExamBank = (() => {
       };
       row.append(label, count, button);
       yearList.append(row);
+    }
+    for (const paper of papers) {
+      appendRow(`${paper.year}년 ${paper.form}형 기출시험`, `공개 ${paper.count}문항`, () => questions(subject, { paper: paper.id }));
+    }
+    if (papers.length) {
+      const yearCount = new Set(papers.map(paper => paper.year)).size;
+      appendRow('연도 혼합 기출시험', yearCount > 1 ? `${yearCount}개 연도 · 최대 40문항` : '현재 공개된 연도 1개', () => mixYears(subject, papers));
     }
     container.prepend(yearList);
   }
