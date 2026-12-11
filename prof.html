@@ -186,7 +186,13 @@ details.week[open] > summary::before { content: '📂'; }
         <button class="btn gold" type="button" id="eqExtractBtn">📄 파일에서 문제 불러오기</button>
       </div>
       <div class="msg" id="eqExtractMsg"></div>
-      <div class="hint">AI 없이 파일의 문제 번호(1. 2. …)와 보기(①~⑤)를 읽어 자동으로 나눕니다. 정답은 문제 옆의 "정답 ③" 또는 파일 끝의 정답표에서 찾습니다. 정답을 못 찾은 문제는 빨간색으로 표시되니 정답을 직접 선택해 주세요. 해설은 비워 두어도 등록됩니다. 스캔 이미지 PDF와 .doc/.hwp는 읽을 수 없습니다.</div>
+      <div class="field"><label for="eqScanLayout">스캔 문서의 페이지 구성</label><select id="eqScanLayout"><option value="auto">자동</option><option value="two">좌우 2단 (왼쪽 → 오른쪽)</option></select></div>
+      <div class="hint">PDF와 DOCX의 스캔 페이지는 한국어 OCR로 읽습니다. 번호나 보기가 잘못 읽히면 아래 인식한 텍스트를 수정해 다시 나눌 수 있습니다. 등록 전에 원본과 정답을 확인해 주세요.</div>
+      <details id="eqTextPreview" hidden>
+        <summary>인식한 텍스트 확인 및 수정</summary>
+        <div class="field"><label for="eqRawText">문제 번호(1. 2. …), 보기(①~⑤), 정답(정답 ③)</label><textarea id="eqRawText" rows="10" style="width:100%"></textarea></div>
+        <button class="btn" type="button" id="eqParseBtn">수정한 텍스트에서 문제 불러오기</button>
+      </details>
     </div>
 
     <div class="eq-count" id="eqCount"></div>
@@ -286,26 +292,142 @@ details.week[open] > summary::before { content: '📂'; }
 
   function say(el, text, kind) { el.className = 'msg ' + (kind === 'ok' ? 'ok' : kind === 'err' ? 'err' : 'ok'); el.style.display = 'block'; el.innerText = text; if (kind === 'info') { el.style.background = 'var(--bg-panel-raised)'; el.style.color = 'var(--text-muted)'; } else { el.style.background = ''; el.style.color = ''; } }
 
-  async function extractTextFromFile(file) {
-    await aiexamEnsureDocumentLibraries();
+  const ZIP_SCRIPT = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+  const OCR_SCRIPT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+
+  async function extractTextFromFile(file, twoColumns, report) {
     const ext = file.name.split('.').pop().toLowerCase();
-    if (ext === 'txt') return await file.text();
-    if (ext === 'pdf') {
-      if (typeof pdfjsLib === 'undefined') throw new Error('PDF 처리 라이브러리를 불러오지 못했습니다.');
-      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-      let text = '';
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const content = await (await pdf.getPage(i)).getTextContent();
-        text += content.items.map(it => it.str).join(' ') + '\n';
+    const bytes = await file.arrayBuffer();
+    if (ext === 'txt') {
+      const prefix = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
+      if (prefix[0] === 255 && prefix[1] === 254) return new TextDecoder('utf-16le').decode(bytes);
+      if (prefix[0] === 254 && prefix[1] === 255) return new TextDecoder('utf-16be').decode(bytes);
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch { return new TextDecoder('euc-kr').decode(bytes); }
+    }
+
+    let worker, pdfTask;
+    async function recognize(canvas, label) {
+      report(label + ' 한국어 OCR 처리 중…');
+      if (!worker) {
+        if (!window.Tesseract) await loadScript(OCR_SCRIPT);
+        worker = await Tesseract.createWorker(['kor', 'eng']);
+        await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.AUTO });
       }
-      return text;
+      const width = canvas.width, height = canvas.height;
+      const center = Math.floor(width / 2), margin = Math.max(1, Math.floor(width * 0.025));
+      const band = canvas.getContext('2d').getImageData(center - margin, 0, 2 * margin, height);
+      let divider = center;
+      let maxInk = 0;
+      for (let x = 0; x < band.width; x++) {
+        let ink = 0;
+        for (let y = 0; y < band.height; y++) {
+          const offset = 4 * (y * band.width + x);
+          if (band.data[offset] < 190 && band.data[offset + 3] > 100) ink++;
+        }
+        if (ink > maxInk) { maxInk = ink; divider = center - margin + x; }
+      }
+      const hasDivider = maxInk > height * 0.65;
+      const split = hasDivider ? divider : center;
+      const regions = twoColumns || hasDivider
+        ? [{ left: 0, width: split }, { left: split, width: width - split }]
+        : [{ left: 0, width }];
+      const text = [];
+      for (const region of regions) {
+        const { data } = await worker.recognize(canvas, { rectangle: { ...region, top: 0, height } });
+        text.push(data.text);
+      }
+      return text.join('\n');
     }
-    if (ext === 'docx') {
-      if (typeof mammoth === 'undefined') throw new Error('Word 처리 라이브러리를 불러오지 못했습니다.');
-      return (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
+    try {
+      const parts = [];
+      if (ext === 'pdf') {
+        await aiexamEnsureDocumentLibraries();
+        if (!window.pdfjsLib) throw new Error('PDF 처리 라이브러리를 불러오지 못했습니다.');
+        pdfTask = pdfjsLib.getDocument({ data: bytes, isEvalSupported: false });
+        const pdf = await pdfTask.promise;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          let previousY;
+            const text = content.items.map(item => {
+            if (typeof item.str !== 'string') return '';
+            const y = item.transform[5];
+            const separator = previousY !== undefined && Math.abs(y - previousY) > 3 ? '\n' : '';
+            previousY = item.hasEOL ? undefined : y;
+            return separator + item.str + (item.hasEOL ? '\n' : ' ');
+          }).join('');
+          if ((text.match(/[\p{L}\p{N}]/gu) || []).length >= 20) {
+            parts.push(text);
+          } else {
+            const size = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: Math.min(3, 2100 / Math.max(size.width, size.height)) });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            parts.push(await recognize(canvas, `PDF ${i}/${pdf.numPages}쪽`));
+          }
+          page.cleanup();
+        }
+      } else if (ext === 'docx') {
+        if (!window.JSZip) await loadScript(ZIP_SCRIPT);
+        const zip = await JSZip.loadAsync(bytes);
+        const readXml = async path => {
+          const entry = zip.file(path);
+          if (!entry) return null;
+          const xml = new DOMParser().parseFromString(await entry.async('string'), 'application/xml');
+          if (xml.querySelector('parsererror')) throw new Error('Word 문서 구조를 읽을 수 없습니다.');
+          return xml;
+        };
+        const documentXml = await readXml('word/document.xml');
+        if (!documentXml) throw new Error('DOCX 본문을 찾을 수 없습니다.');
+        const relations = await readXml('word/_rels/document.xml.rels');
+        const imageTargets = new Map();
+        for (const relation of relations ? relations.getElementsByTagNameNS('*', 'Relationship') : []) {
+          const target = relation.getAttribute('Target');
+          if (relation.getAttribute('Type').endsWith('/image') && relation.getAttribute('TargetMode') !== 'External' && target) {
+            imageTargets.set(relation.getAttribute('Id'), new URL(target, 'https://docx.invalid/word/document.xml').pathname.slice(1));
+          }
+        }
+        const wordNs = documentXml.documentElement.namespaceURI;
+        const imageNodes = [...documentXml.getElementsByTagNameNS('*', 'blip'), ...documentXml.getElementsByTagNameNS('*', 'imagedata')];
+        let imageNo = 0;
+        for (const paragraph of documentXml.getElementsByTagNameNS(wordNs, 'p')) {
+          let text = '';
+          for (const node of paragraph.getElementsByTagName('*')) {
+            if (node.namespaceURI === wordNs) {
+              if (node.localName === 't') text += node.textContent;
+              if (node.localName === 'tab') text += ' ';
+              if (node.localName === 'br' || node.localName === 'cr') text += '\n';
+            }
+            if (node.localName !== 'blip' && node.localName !== 'imagedata') continue;
+            const reference = [...node.attributes].find(attr => /\/relationships$/.test(attr.namespaceURI || '') && ['embed', 'id'].includes(attr.localName));
+            const path = reference && imageTargets.get(reference.value);
+            const entry = path && zip.file(path);
+            if (!entry || !/\.(png|jpe?g|gif|bmp|webp)$/i.test(path)) continue;
+            const bitmap = await createImageBitmap(new Blob([await entry.async('arraybuffer')]));
+            try {
+              if (bitmap.width < 400 || bitmap.height < 400) continue;
+              const canvas = document.createElement('canvas');
+              canvas.width = bitmap.width;
+              canvas.height = bitmap.height;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#fff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(bitmap, 0, 0);
+              text += '\n' + await recognize(canvas, `DOCX 이미지 ${++imageNo}/${imageNodes.length}`) + '\n';
+            } finally { bitmap.close(); }
+          }
+          parts.push(text);
+        }
+      } else {
+        throw new Error('PDF, DOCX 또는 TXT 파일을 선택해 주세요.');
+      }
+      return parts.join('\n');
+    } finally {
+      await Promise.allSettled([worker?.terminate(), pdfTask?.destroy()]);
     }
-    if (ext === 'doc') throw new Error('구버전 .doc 파일은 자동 추출을 지원하지 않습니다. .docx, PDF 또는 TXT로 저장해서 올려 주세요.');
-    throw new Error('지원하지 않는 파일 형식입니다.');
   }
 
   const MAXQ = 10;
@@ -362,55 +484,56 @@ details.week[open] > summary::before { content: '📂'; }
   function resetBuilder() { $('eqBuilder').innerHTML = ''; eqCounter = 0; addBlock(); }
 
   const CIRC = '①②③④⑤';
+  const answerNumber = value => CIRC.includes(value) ? CIRC.indexOf(value) + 1 : Number(value);
+
   function parseExamText(raw) {
-    const t = raw.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-    // 문제 시작 위치: 1,2,3… 순서대로 "n." 또는 "n)" 찾기
-    const starts = []; let pos = 0;
-    for (let n = 1; n <= 200; n++) {
-      const re = new RegExp('(?:^|[\\s])' + n + '\\s*[.)]\\s*(?=\\S)', 'g'); re.lastIndex = pos;
-      let m, found = null;
-      while ((m = re.exec(t))) {
-        const after = t.slice(m.index + m[0].length, m.index + m[0].length + 400);
-        if (after.indexOf('①') >= 0 || n === 1 || starts.length) { found = m; break; }
+    const text = raw.replace(/\r\n?/g, '\n').replace(/[\u00a0\u3000]/g, ' ').replace(/[０-９]/g, c => String(c.charCodeAt(0) - 65296));
+    const tableStart = text.search(/(?:^|\s)(?:정\s*답\s*표|정\s*답\s*및\s*해\s*설)\s*[:：]?/);
+    const body = tableStart === -1 ? text : text.slice(0, tableStart);
+    const answerTable = new Map();
+    if (tableStart !== -1) {
+      for (const entry of text.slice(tableStart).matchAll(/(?:^|\s)(\d{1,3})\s*(?:[.)번:：-]\s*([①-⑤1-5])|([①-⑤]))(?=\s|$|[,;])/g)) {
+        answerTable.set(Number(entry[1]), answerNumber(entry[2] || entry[3]));
       }
-      if (!found) break;
-      // ① 이 다음 문제 번호보다 앞에 있어야 진짜 문제
-      starts.push({ n, idx: found.index, body: found.index + found[0].length }); pos = found.index + found[0].length;
     }
-    const ansTable = {}; const items = [];
-    for (let k = 0; k < starts.length; k++) {
-      const end = k + 1 < starts.length ? starts[k + 1].idx : t.length;
-      let seg = t.slice(starts[k].body, end).trim();
-      const p1 = seg.indexOf('①'); if (p1 < 0) continue;
-      const q = seg.slice(0, p1).trim();
-      let rest = seg.slice(p1), opts = [], ok = true;
-      for (let i = 0; i < 5; i++) {
-        const a = rest.indexOf(CIRC[i]); if (a !== 0 && i === 0) { ok = false; break; }
-        const nx = i < 4 ? rest.indexOf(CIRC[i + 1], 1) : -1;
-        if (i < 4 && nx < 0) { ok = false; break; }
-        opts.push(i < 4 ? rest.slice(1, nx).trim() : rest.slice(1).trim());
-        if (i < 4) rest = rest.slice(nx);
+
+    function splitQuestion(segment) {
+      const markers = [...segment.matchAll(/[①-⑤]|(?<!\S)[(（]\s*[1-5]\s*[)）]|(?<!\S)[1-5]\s*[)）](?=\s)/g)]
+        .map(m => ({ index: m.index, length: m[0].length, number: answerNumber(m[0].match(/[①-⑤1-5]/)[0]) }));
+      for (let i = 0; i <= markers.length - 5; i++) {
+        if (!markers.slice(i, i + 5).every((marker, n) => marker.number === n + 1)) continue;
+        const question = segment.slice(0, markers[i].index).trim();
+        const options = markers.slice(i, i + 5).map((marker, n) =>
+          segment.slice(marker.index + marker.length, n === 4 ? undefined : markers[i + n + 1].index).trim());
+        const tail = options[4].match(/(?:^|\s)((?:정\s*답\s*[:：]?\s*|답\s*[:：]\s*)[①-⑤1-5](?!\d)|해\s*설(?:\s*[:：]|(?=\s)))[\s\S]*$/);
+        if (tail) options[4] = options[4].slice(0, tail.index).trim();
+        if (!question || options.some(option => !option)) continue;
+        const extra = tail?.[0] || '';
+        const answer = extra.match(/(?:정\s*답\s*[:：]?\s*|답\s*[:：]\s*)([①-⑤1-5])(?!\d)/);
+        const explanation = extra.match(/해\s*설\s*[:：]?\s*([\s\S]*)/);
+        return {
+          question, option1: options[0], option2: options[1], option3: options[2], option4: options[3], option5: options[4],
+          answer: answer ? answerNumber(answer[1]) : 0,
+          explanation: explanation?.[1].trim() || ''
+        };
       }
-      if (!ok) continue;
-      let extra = '';
-      const cut = opts[4].search(/정\s*답|해\s*설|답\s*[:：]/);
-      if (cut >= 0) { extra = opts[4].slice(cut); opts[4] = opts[4].slice(0, cut).trim(); }
-      if (!q || opts.some(o => !o)) continue;
-      let answer = 0, expl = '';
-      const am = extra.match(/정\s*답\s*[:：]?\s*([①-⑤1-5])/) || extra.match(/답\s*[:：]\s*([①-⑤1-5])/);
-      if (am) answer = CIRC.indexOf(am[1]) >= 0 ? CIRC.indexOf(am[1]) + 1 : parseInt(am[1], 10);
-      const em = extra.match(/해\s*설\s*[:：]?\s*([\s\S]*)/);
-      if (em) expl = em[1].trim();
-      // 마지막 문제 뒤에 붙은 정답표 수집
-      if (k === starts.length - 1 || extra.length > 60) {
-        const re = /(\d{1,3})\s*[.)번]?\s*[:：-]?\s*([①-⑤])/g; let m, c = 0;
-        const tmp = {}; while ((m = re.exec(extra))) { tmp[parseInt(m[1], 10)] = CIRC.indexOf(m[2]) + 1; c++; }
-        if (c >= 3) { Object.assign(ansTable, tmp); expl = ''; }
-      }
-      items.push({ n: starts[k].n, question: q, options: opts, answer, explanation: expl });
+      return null;
     }
-    items.forEach(it => { if (!it.answer && ansTable[it.n]) it.answer = ansTable[it.n]; });
-    return items.map(it => ({ question: it.question, option1: it.options[0], option2: it.options[1], option3: it.options[2], option4: it.options[3], option5: it.options[4], answer: it.answer, explanation: it.explanation }));
+
+    const starts = [...body.matchAll(/^[ \t]*(?:문제\s*)?(\d{1,3})\s*[.)．）](?!\d)\s*(?=\S)/gm)];
+    const inline = [...body.matchAll(/(?:^|\s)(\d{1,3})\s*[.)．）](?!\d)\s*(?=\S)/g)];
+    // Keep inline numbering for plain-text files that put several questions on one line.
+    const candidates = starts.length > 1 || !inline.length ? starts : inline.filter((m, i) => !i || Number(m[1]) > Number(inline[i - 1][1]));
+    const questions = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const start = candidates[i];
+      const end = candidates[i + 1]?.index ?? body.length;
+      const item = splitQuestion(body.slice(start.index + start[0].length, end));
+      if (!item) continue;
+      item.answer ||= answerTable.get(Number(start[1])) || 0;
+      questions.push(item);
+    }
+    return questions;
   }
 
   function setupExamPanel() {
@@ -424,29 +547,40 @@ details.week[open] > summary::before { content: '📂'; }
     updateDest(); resetBuilder();
     $('eqAddBtn').onclick = () => addBlock();
 
+    function importQuestions() {
+      const m = $('eqExtractMsg');
+      const seen = new Set();
+      const list = parseExamText($('eqRawText').value).filter(q => !seen.has(q.question) && seen.add(q.question));
+      if (!list.length) {
+        $('eqTextPreview').open = true;
+        say(m, '완성된 문제를 찾지 못했습니다. 인식한 텍스트에서 문제 번호와 보기 5개를 확인하고 다시 불러와 주세요. 2단 스캔 문서는 페이지 구성을 좌우 2단으로 바꿔 다시 읽을 수 있습니다.', 'err');
+        return;
+      }
+      $('eqBuilder').innerHTML = ''; eqCounter = 0;
+      list.forEach(q => addBlock(q));
+      const noAns = list.filter(q => !q.answer).length;
+      say(m, `${list.length}개 문제를 불러왔습니다. ` + (noAns ? `정답을 읽지 못한 ${noAns}개 문항의 정답은 직접 선택해 주세요. ` : '') + `원본과 비교한 뒤 최대 ${MAXQ}개를 선택해 등록하세요.`, 'ok');
+    }
+    $('eqParseBtn').onclick = importQuestions;
     $('eqExtractBtn').onclick = async () => {
       const f = $('eqFile').files[0], m = $('eqExtractMsg');
       if (!f) { say(m, '먼저 기출문제 파일을 선택해 주세요.', 'err'); return; }
-      $('eqExtractBtn').disabled = true;
+      const controls = ['eqFile', 'eqScanLayout', 'eqExtractBtn', 'eqParseBtn', 'eqSubmitBtn'];
+      controls.forEach(id => { $(id).disabled = true; });
       try {
         say(m, '📄 파일에서 텍스트를 읽는 중...', 'info');
-        const raw = await extractTextFromFile(f);
-        if (!raw || raw.trim().length < 20) { say(m, '파일에서 글자를 거의 읽지 못했습니다. 스캔 이미지 PDF는 지원되지 않습니다.', 'err'); return; }
-        const seen = new Set();
-        const list = parseExamText(raw).filter(q => !seen.has(q.question) && seen.add(q.question));
-        if (!list.length) { say(m, '문제를 찾지 못했습니다. 문제 번호(1. 2. …)와 보기(①~⑤) 형식이어야 합니다. 직접 입력하거나 형식을 알려 주세요.', 'err'); return; }
-        $('eqBuilder').innerHTML = ''; eqCounter = 0;
-        list.forEach(q => addBlock(q));
-        const noAns = list.filter(q => !q.answer).length;
-        say(m, `✅ ${list.length}개 문제를 불러왔습니다.` + (noAns ? ` 정답을 못 찾은 ${noAns}개는 빨간색으로 표시되니 정답을 직접 선택해 주세요.` : ' 정답도 함께 읽었습니다.') + ` 등록할 문제를 최대 ${MAXQ}개 선택하고 내용을 확인한 뒤 [기출문제 등록]을 눌러 주세요.`, 'ok');
+        $('eqRawText').value = await extractTextFromFile(f, $('eqScanLayout').value === 'two', progress => say(m, progress, 'info'));
+        $('eqTextPreview').hidden = false;
+        importQuestions();
       } catch (e) { say(m, '❌ 불러오기 실패: ' + e.message, 'err'); }
-      finally { $('eqExtractBtn').disabled = false; }
+      finally { controls.forEach(id => { $(id).disabled = false; }); }
     };
 
     $('eqSubmitBtn').onclick = async () => {
       const m = $('eqMsg');
       const weekNo = $('eqWeek').value, subjectId = $('eqSubject').value;
       const payloads = [];
+      if (!subjectId) { say(m, '등록할 과목이 없습니다. 담당 과목을 확인해 주세요.', 'err'); return; }
       for (const b of $('eqBuilder').querySelectorAll('.eq-block')) {
         if (!b.querySelector('.eq-check').checked) continue;
         const q = b.querySelector('.eq-question').value.trim();
@@ -455,10 +589,12 @@ details.week[open] > summary::before { content: '📂'; }
         const r = b.querySelector('input[type=radio]:checked');
         if (!q || opts.some(o => !o)) { say(m, '선택한 문제의 문항과 보기 5개를 빠짐없이 입력해 주세요.', 'err'); return; }
         if (!r) { b.classList.add('warn'); b.scrollIntoView({ block: 'center' }); say(m, '정답을 선택하지 않은 문제가 있습니다. 빨간색 문제의 정답을 선택해 주세요.', 'err'); return; }
-        payloads.push({ q, opts, ex: ex || '등록된 해설이 없습니다.', answer: parseInt(r.value, 10) });
+        payloads.push({ block: b, q, opts, ex: ex || '등록된 해설이 없습니다.', answer: parseInt(r.value, 10) });
       }
       if (!payloads.length) { say(m, '등록할 문제를 1개 이상 선택해 주세요.', 'err'); return; }
-      $('eqSubmitBtn').disabled = true; $('eqSubmitBtn').innerText = '등록 중...';
+      const controls = ['eqExtractBtn', 'eqParseBtn', 'eqSubmitBtn'];
+      controls.forEach(id => { $(id).disabled = true; });
+      $('eqSubmitBtn').innerText = '등록 중...';
       let done = 0;
       try {
         for (const p of payloads) {
@@ -470,12 +606,17 @@ details.week[open] > summary::before { content: '📂'; }
           const res = await fetch(`${AIEXAM_API}/exam-questions`, { method: 'POST', headers: { Authorization: `Bearer ${aiexamGetToken()}` }, body: fd });
           if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.detail || '문제 등록에 실패했습니다.'); }
           done++;
+          p.block.remove();
         }
-        say(m, `✅ 기출문제 ${done}개를 ${wk(weekNo)}에 등록했습니다. (학생 화면 [기출문제 풀기]에 바로 표시됩니다)`, 'ok');
-        $('eqFile').value = ''; resetBuilder();
-        await load();
-      } catch (e) { say(m, (done ? `${done}개 등록 후 중단: ` : '') + e.message, 'err'); if (done) await load(); }
-      finally { $('eqSubmitBtn').disabled = false; $('eqSubmitBtn').innerText = '📤 기출문제 등록'; }
+        say(m, `기출문제 ${done}개를 ${wk(weekNo)}에 등록했습니다. 학생 화면의 [기출문제 풀기]에서 확인할 수 있습니다.`, 'ok');
+        if (!$('eqBuilder').children.length) resetBuilder();
+      } catch (e) { say(m, (done ? `${done}개 등록 후 중단: ` : '') + e.message, 'err'); }
+      finally {
+        renumber(); updateCount();
+        if (done) await load().catch(() => { $('status').innerText = '등록 목록을 새로고침해 주세요.'; });
+        controls.forEach(id => { $(id).disabled = false; });
+        $('eqSubmitBtn').innerText = '📤 기출문제 등록';
+      }
     };
   }
 
@@ -562,13 +703,13 @@ details.week[open] > summary::before { content: '📂'; }
 
   /* ---------- ZIP (교수아이디/과목/교안/주차/파일 구조 그대로) ---------- */
   function loadScript(src) {
-    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('ZIP 라이브러리를 불러오지 못했습니다.')); document.head.appendChild(s); });
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(new Error(`${src === OCR_SCRIPT ? 'OCR' : 'ZIP'} 라이브러리를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.`)); }; document.head.appendChild(s); });
   }
   $('zipBtn').onclick = async () => {
     if (!folder || (!folder.materials.length && !folder.questions.length)) { alert('내려받을 파일이 없습니다.'); return; }
     const btn = $('zipBtn'); btn.disabled = true; btn.innerText = '압축 중...';
     try {
-      if (typeof JSZip === 'undefined') await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+      if (typeof JSZip === 'undefined') await loadScript(ZIP_SCRIPT);
       const zip = new JSZip();
       for (const m of folder.materials) {
         const d = await aiexamRpc('ax_material_download', { p_token: aiexamGetToken(), p_id: m.id });
