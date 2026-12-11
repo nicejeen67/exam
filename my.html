@@ -130,7 +130,9 @@ h1 { font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; ga
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <script>
-  const SUBJECT_ORDER = ['real-estate-intro', 'real-estate-law', 'brokerage-practice', 'real-estate-public-law', 'public-notice-law', 'real-estate-tax', 'appraisal-theory'];
+  const splitSubjectIds = ['real-estate-intro', 'real-estate-law', 'real-estate-public-law'];
+  const subjectPage = id => splitSubjectIds.includes(id) ? `${id}-1.html` : `${id}.html`;
+  const SUBJECT_ORDER = ['real-estate-intro', 'real-estate-intro-2', 'real-estate-law', 'real-estate-law-2', 'brokerage-practice', 'real-estate-public-law', 'real-estate-public-law-2', 'public-notice-law', 'real-estate-tax', 'appraisal-theory'];
   const KIND_LABEL = { attempt: '시험기록', generated: '생성모의고사' };
   let viewer = null, folder = null, filter = 'all';
 
@@ -170,7 +172,7 @@ h1 { font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; ga
       </div>
       <div class="file-actions">
         <button class="btn" type="button" data-act="view" data-id="${f.id}">열기</button>
-        <a class="btn" href="${f.subject_id}.html?retake=${f.id}">다시 풀기</a>
+        <a class="btn" href="${esc(subjectPage(f.subject_id))}?retake=${encodeURIComponent(f.id)}">다시 풀기</a>
         <button class="btn" type="button" data-act="json" data-id="${f.id}">내려받기</button>
         ${canDelete ? `<button class="btn danger" type="button" data-act="del" data-id="${f.id}">삭제</button>` : ''}
       </div>
@@ -199,7 +201,7 @@ h1 { font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; ga
       }).join('');
       return `<section class="subject-block">
         <div class="subject-head"><h2>${esc(name)}</h2><span class="folder">${esc(folder.username)}/${esc(name)}/</span>
-          <span class="spacer"></span><a class="btn" href="${id}.html">과목 학습하기 →</a></div>${sub}</section>`;
+          <span class="spacer"></span><a class="btn" href="${esc(subjectPage(id))}">과목 학습하기 →</a></div>${sub}</section>`;
     }).join('');
     list.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(b.dataset.act, parseInt(b.dataset.id, 10)));
   }

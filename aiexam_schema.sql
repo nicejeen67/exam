@@ -29,13 +29,16 @@ create table if not exists ax.subjects (
   sort int not null default 0
 );
 insert into ax.subjects(id, name, sort) values
-  ('real-estate-intro', '부동산학개론', 1),
-  ('real-estate-law', '민법 및 민사특별법', 2),
-  ('brokerage-practice', '공인중개사법령 및 중개실무', 3),
-  ('real-estate-public-law', '부동산공법', 4),
-  ('public-notice-law', '부동산공시법령', 5),
-  ('real-estate-tax', '부동산세법', 6),
-  ('appraisal-theory', '감정평가론', 7)
+  ('real-estate-intro', '부동산학개론1', 1),
+  ('real-estate-intro-2', '부동산학개론2', 2),
+  ('real-estate-law', '부동산민법1', 3),
+  ('real-estate-law-2', '부동산민법2', 4),
+  ('brokerage-practice', '공인중개사법령 및 중개실무', 5),
+  ('real-estate-public-law', '부동산공법1', 6),
+  ('real-estate-public-law-2', '부동산공법2', 7),
+  ('public-notice-law', '부동산공시법령', 8),
+  ('real-estate-tax', '부동산세법', 9),
+  ('appraisal-theory', '감정평가론', 10)
 on conflict (id) do update set name = excluded.name, sort = excluded.sort;
 
 create table if not exists ax.users (

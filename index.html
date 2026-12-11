@@ -10,7 +10,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI EXAM | 서울사이버대학교 AI부동산빅데이터학과 국가고시 통합 학습 플랫폼</title>
-<meta name="description" content="공인중개사 국가고시 7개 과목 AI 학습 도구를 한 곳에서. 서울사이버대학교 AI부동산빅데이터학과.">
+<meta name="description" content="공인중개사 AI 학습 도구를 한 곳에서. 서울사이버대학교 AI부동산빅데이터학과.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <style>
 @font-face {
@@ -484,9 +484,9 @@ footer {
   <div class="wrap hero-grid">
     <div>
       <h1>합격으로 가는<br>한 줄의 경로</h1>
-      <p class="lede">공인중개사 국가고시 7개 과목의 AI 튜터와 실전 모의고사까지 — 준비의 모든 여정을 이 한 페이지에서 시작합니다.</p>
+      <p class="lede">공인중개사 과목별 AI 튜터와 실전 모의고사까지 — 준비의 모든 여정을 이 한 페이지에서 시작합니다.</p>
       <div class="hero-meta">
-        <div class="hero-meta-item"><strong>7개 과목</strong>AI 학습 도구</div>
+        <div class="hero-meta-item"><strong>10개 학습 과목</strong>AI 학습 도구</div>
         <div class="hero-meta-item"><strong>1차·2차</strong>시험 구조 반영</div>
         <div class="hero-meta-item"><strong>AI 튜터</strong>실시간 맞춤 해설</div>
       </div>
@@ -570,14 +570,15 @@ footer {
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <script>
+  const splitSubjectIds = ['real-estate-intro', 'real-estate-law', 'real-estate-public-law'];
+  const subjectPage = id => splitSubjectIds.includes(id) ? `${id}-1.html` : `${id}.html`;
+
   function applyProfessorRestriction(user) {
     if (user.role !== 'professor') return; // 학생·관리자는 전 과목 자유 이용
     // 내 학습 폴더 카드의 "모의고사 풀기" 링크 중 담당 과목이 아닌 것은 잠금
-    document.querySelectorAll('.my-card .links a[href$=".html"]').forEach(el => {
-      const href = el.getAttribute('href') || '';
-      const match = href.match(/^([a-z-]+)\.html$/);
-      const slug = match ? match[1] : null;
-      if (!slug || slug === 'my' || slug === user.subject_id) return;
+    document.querySelectorAll('.my-card .links a.subject-exam-link').forEach(el => {
+      const href = el.getAttribute('href');
+      if (href === subjectPage(user.subject_id)) return;
       el.removeAttribute('href');
       el.style.opacity = '.4'; el.style.cursor = 'not-allowed';
       el.innerText = '🔒 접근 불가';
@@ -614,7 +615,7 @@ footer {
           <h4>${esc(s.name)}</h4>
           ${best === null ? '<span class="best none">아직 응시 기록 없음</span>' : `<span class="best">최고 ${best}점</span>`}
           <span class="meta">시험기록 ${att.length}개 · 생성모의고사 ${gen.length}개${last ? ` · 최근 ${new Date(last.created_at).toLocaleDateString('ko-KR')}` : ''}</span>
-          <div class="links"><a href="${s.id}.html">모의고사 풀기 →</a>${fs.length ? `<a href="my.html#${s.id}">폴더 보기</a>` : ''}</div>
+          <div class="links"><a class="subject-exam-link" href="${esc(subjectPage(s.id))}">모의고사 풀기 →</a>${fs.length ? `<a href="my.html#${s.id}">폴더 보기</a>` : ''}</div>
         </div>`;
       }).join('');
     } catch (e) {
