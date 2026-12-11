@@ -576,7 +576,10 @@ footer {
 
   function learningFolderSubjects(subjects) {
     const registered = new Map(subjects.map(subject => [subject.id, subject]));
-    return subjects.flatMap(subject => {
+    const brokerage = registered.get('brokerage-practice');
+    const ordered = subjects.filter(subject => subject.id !== 'brokerage-practice');
+    if (brokerage) ordered.push(brokerage);
+    return ordered.flatMap(subject => {
       if (splitSubjects.has(subject.id)) {
         const name = splitSubjects.get(subject.id);
         const secondId = `${subject.id}-2`;
