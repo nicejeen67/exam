@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학생 매뉴얼 | AI EXAM</title>
+<link rel="icon" href="favicon.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf1f7;font:1rem/1.75 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:960px;margin:auto;padding:0 5% 48px;width:100%;padding-inline:min(5vw,40px)}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0}
+nav{border-bottom:1px solid #30405e}
+a,span{color:#ffda70;text-underline-offset:5px;font-weight:700}
+a{padding:8px 0}
+h1,h2{line-height:1.4;letter-spacing:-.035em;margin:0}
+h1{font-size:clamp(2rem,5vw,2.8rem)}
+h2{font-size:1.3rem}
+header{padding:34px 0 24px}
+p{margin:10px 0 0;color:#c8d3e8}
+b{color:#fff}
+small{display:block;color:#afbed9;margin-top:12px}
+section{display:grid;grid-template-columns:1fr 40%;align-items:center;gap:30px;padding:30px 0;border-top:1px solid #30405e}
+svg{display:block;width:100%;height:auto;max-width:360px;justify-self:center}
+aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #63e4c0}
+.cta{background:#ffda70;color:#101b30;border-radius:8px;text-decoration:none;padding:10px 20px}
+@media(max-width:760px){section{grid-template-columns:1fr;gap:18px}aside{padding:18px}}
+@media print{nav,footer{display:none}body,aside{background:white}body,p,b,small,span{color:black}section,aside{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<nav><strong>AI <span>EXAM</span></strong><a href="auth.html">로그인 화면으로</a></nav>
+<header>
+<h1>학생 매뉴얼</h1>
+<p>학생으로 가입하면 누구나 별도 승인 없이 바로 학습할 수 있습니다.<br>처음이라면 개인 API 키 없이도 풀 수 있는 기출시험부터 시작해 보세요.</p>
+<small>아래 그림은 사용 방법을 설명하는 예시입니다. 과목과 기기에 따라 화면과 공개된 시험이 달라질 수 있습니다.</small>
+</header>
+<section>
+<div>
+<h2><span>01</span>　학생으로 가입하고 로그인하기</h2>
+<p>로그인 화면 위쪽의 <b>회원가입</b>을 누르고 <b>학생으로 가입</b>을 선택하세요. 이름과 아이디를 입력하고 비밀번호를 두 번 입력하세요.</p>
+<p>아이디는 영문·숫자·밑줄(_)을 사용해 4~20자로, 비밀번호는 8자 이상으로 정하세요.</p>
+<p>학습 기록 저장과 열람에 관한 안내를 읽고 동의한 뒤 <b>가입하기</b>를 누르세요. 로그인 화면으로 돌아오면 비밀번호를 입력해 로그인하세요.</p>
+</div>
+<svg role="img" aria-label="회원가입 탭과 학생으로 가입 선택" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 218" width="360" height="218" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>회원가입 탭과 학생으로 가입 선택</title>
+<rect x="1" y="1" width="358" height="216" rx="16" fill="#101b30" stroke="#324566" stroke-width="2"/>
+<text x="90" y="36" fill="#afbed9" font-size="16" text-anchor="middle">로그인</text>
+<text x="270" y="36" fill="#ffda70" font-size="16" text-anchor="middle">회원가입</text>
+<rect x="180" y="48" width="162" height="3" rx="9" fill="#ffda70" stroke="none" stroke-width="2"/>
+<path transform="translate(309 32)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
+<rect x="18" y="78" width="158" height="40" rx="9" fill="#ffda70" stroke="none" stroke-width="2"/>
+<text x="97" y="104" fill="#101b30" font-size="16" text-anchor="middle">학생으로 가입</text>
+<rect x="184" y="78" width="158" height="40" rx="9" fill="#1b2a45" stroke="none" stroke-width="2"/>
+<text x="263" y="104" fill="#afbed9" font-size="16" text-anchor="middle">교수로 가입</text>
+<text x="20" y="149" fill="#afbed9" font-size="14" text-anchor="start">이름</text>
+<rect x="18" y="160" width="324" height="38" rx="9" fill="#1b2a45" stroke="none" stroke-width="2"/>
+<text x="31" y="185" fill="#eef4ff" font-size="15" text-anchor="start">김학생</text>
+</svg>
+</section>
+<section>
+<div>
+<h2><span>02</span>　공부할 과목 고르기</h2>
+<p>첫 화면에서 이름이 표시된 <b>학습 폴더</b>를 찾으세요. 화면 위쪽의 <b>내 폴더</b>를 누르면 해당 위치로 이동합니다.</p>
+<p>원하는 과목 카드에서 <b>모의고사 풀기</b>를 누르세요. 예를 들어 부동산학개론1을 선택하면 해당 과목의 학습 화면이 열립니다.</p>
+</div>
+<svg role="img" aria-label="학습 폴더에서 부동산학개론1의 모의고사 풀기 선택" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 218" width="360" height="218" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>학습 폴더에서 부동산학개론1의 모의고사 풀기 선택</title>
+<rect x="1" y="1" width="358" height="216" rx="16" fill="#101b30" stroke="#324566" stroke-width="2"/>
+<text x="20" y="36" fill="#eef4ff" font-size="19" text-anchor="start">김학생님의 학습 폴더</text>
+<rect x="18" y="56" width="324" height="144" rx="9" fill="#192641" stroke="#344869" stroke-width="2"/>
+<text x="35" y="90" fill="#eef4ff" font-size="18" text-anchor="start">부동산학개론1</text>
+<text x="35" y="119" fill="#afbed9" font-size="14" text-anchor="start">시험기록 0개 · 생성모의고사 0개</text>
+<rect x="34" y="139" width="165" height="40" rx="9" fill="#ffda70" stroke="none" stroke-width="2"/>
+<text x="116.5" y="165" fill="#101b30" font-size="16" text-anchor="middle">모의고사 풀기 →</text>
+<path transform="translate(178 166)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
+</svg>
+</section>
+<section>
+<div>
+<h2><span>03</span>　기출시험 선택하기</h2>
+<p>과목 화면 위쪽에서 <b>기출문제 풀기</b>를 누르세요. 특정 연도를 연습하려면 해당 연도와 시험지 유형을 확인한 뒤 <b>응시하기</b>를 누르세요.</p>
+<p>여러 해의 문제를 섞어 풀려면 <b>연도 혼합 기출시험</b>을 선택하세요. 공개된 시험지가 없다면 다른 과목을 확인하세요.</p>
+</div>
+<svg role="img" aria-label="기출시험 목록에서 응시하기 선택" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 218" width="360" height="218" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>기출시험 목록에서 응시하기 선택</title>
+<rect x="1" y="1" width="358" height="216" rx="16" fill="#101b30" stroke="#324566" stroke-width="2"/>
+<text x="20" y="35" fill="#eef4ff" font-size="19" text-anchor="start">기출문제 풀기</text>
+<text x="20" y="67" fill="#63e4c0" font-size="14" text-anchor="start">연도별 기출시험</text>
+<rect x="16" y="80" width="328" height="56" rx="9" fill="#1b2a45" stroke="none" stroke-width="2"/>
+<text x="28" y="114" fill="#eef4ff" font-size="15" text-anchor="start">2024년 A형 기출시험</text>
+<rect x="232" y="88" width="102" height="40" rx="9" fill="#ffda70" stroke="none" stroke-width="2"/>
+<text x="283" y="114" fill="#101b30" font-size="16" text-anchor="middle">응시하기</text>
+<rect x="16" y="144" width="328" height="56" rx="9" fill="#1b2a45" stroke="none" stroke-width="2"/>
+<text x="28" y="178" fill="#eef4ff" font-size="15" text-anchor="start">연도 혼합 기출시험</text>
+<rect x="232" y="152" width="102" height="40" rx="9" fill="#ffda70" stroke="none" stroke-width="2"/>
+<text x="283" y="178" fill="#101b30" font-size="16" text-anchor="middle">응시하기</text>
+<path transform="translate(305 115)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
+</svg>
+</section>
+<section>
+<div>
+<h2><span>04</span>　답안 표시하고 채점하기</h2>
+<p>문제를 읽고 보기 번호를 선택하세요. <b>OMR 답안카드</b>에서 해당 문항에 원하는 번호가 표시됐는지 확인하세요.</p>
+<p>빠뜨린 문항이 없는지 살펴본 뒤 <b>최종 답안 제출 및 자동 채점</b>을 누르세요. 성적표에서 점수를 확인하고 틀린 문제의 정답과 내 답을 비교하세요.</p>
+</div>
+<svg role="img" aria-label="OMR 답안카드에서 답을 표시하고 최종 제출" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 218" width="360" height="218" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>OMR 답안카드에서 답을 표시하고 최종 제출</title>
+<rect x="1" y="1" width="358" height="216" rx="16" fill="#101b30" stroke="#324566" stroke-width="2"/>
+<text x="20" y="34" fill="#eef4ff" font-size="18" text-anchor="start">OMR 답안카드</text>
+<text x="22" y="80" fill="#afbed9" font-size="16" text-anchor="start">01</text>
+<circle cx="85" cy="74" r="17" fill="#293c5d"/>
+<text x="85" y="80" fill="#eef4ff" font-size="16" text-anchor="middle">1</text>
+<circle cx="140" cy="74" r="17" fill="#63e4c0"/>
+<text x="140" y="80" fill="#101b30" font-size="16" text-anchor="middle">2</text>
+<circle cx="195" cy="74" r="17" fill="#293c5d"/>
+<text x="195" y="80" fill="#eef4ff" font-size="16" text-anchor="middle">3</text>
+<circle cx="250" cy="74" r="17" fill="#293c5d"/>
+<text x="250" y="80" fill="#eef4ff" font-size="16" text-anchor="middle">4</text>
+<circle cx="305" cy="74" r="17" fill="#293c5d"/>
+<text x="305" y="80" fill="#eef4ff" font-size="16" text-anchor="middle">5</text>
+<text x="22" y="126" fill="#afbed9" font-size="16" text-anchor="start">02</text>
+<circle cx="85" cy="120" r="17" fill="#293c5d"/>
+<text x="85" y="126" fill="#eef4ff" font-size="16" text-anchor="middle">1</text>
+<circle cx="140" cy="120" r="17" fill="#293c5d"/>
+<text x="140" y="126" fill="#eef4ff" font-size="16" text-anchor="middle">2</text>
+<circle cx="195" cy="120" r="17" fill="#63e4c0"/>
+<text x="195" y="126" fill="#101b30" font-size="16" text-anchor="middle">3</text>
+<circle cx="250" cy="120" r="17" fill="#293c5d"/>
+<text x="250" y="126" fill="#eef4ff" font-size="16" text-anchor="middle">4</text>
+<circle cx="305" cy="120" r="17" fill="#293c5d"/>
+<text x="305" y="126" fill="#eef4ff" font-size="16" text-anchor="middle">5</text>
+<rect x="20" y="157" width="320" height="40" rx="9" fill="#ffda70" stroke="none" stroke-width="2"/>
+<text x="180" y="183" fill="#101b30" font-size="16" text-anchor="middle">최종 답안 제출 및 자동 채점</text>
+<path transform="translate(294 179)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
+</svg>
+</section>
+<section>
+<div>
+<h2><span>05</span>　오답 복습하고 다시 풀기</h2>
+<p>과목 화면의 <b>시험 기록 → 내 기록</b>에서 응시한 시험을 선택하세요. 문항별로 내 답과 정답을 비교하고 등록된 해설을 읽어 보세요.</p>
+<p>같은 문제를 다시 풀려면 첫 화면에서 <b>내 시험기록</b>을 누르세요. 원하는 기록의 <b>열기</b>로 내용을 확인하고 <b>다시 풀기</b>로 재응시할 수 있습니다.</p>
+</div>
+<svg role="img" aria-label="채점 후 내 답과 정답을 비교하고 AI 해설 보기 선택" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 218" width="360" height="218" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>채점 후 내 답과 정답을 비교하고 AI 해설 보기 선택</title>
+<rect x="1" y="1" width="358" height="216" rx="16" fill="#101b30" stroke="#324566" stroke-width="2"/>
+<text x="20" y="37" fill="#eef4ff" font-size="19" text-anchor="start">시험 기록</text>
+<rect x="18" y="55" width="324" height="145" rx="9" fill="#1b2a45" stroke="none" stroke-width="2"/>
+<text x="35" y="88" fill="#ffa593" font-size="17" text-anchor="start">02번   오답 문항</text>
+<text x="35" y="122" fill="#afbed9" font-size="15" text-anchor="start">내가 선택한 답   ③</text>
+<text x="211" y="122" fill="#63e4c0" font-size="16" text-anchor="start">정답   ⑤</text>
+<rect x="34" y="141" width="153" height="40" rx="9" fill="#ffda70" stroke="none" stroke-width="2"/>
+<text x="110.5" y="167" fill="#101b30" font-size="16" text-anchor="middle">AI 해설 보기</text>
+<path transform="translate(168 168)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
+</svg>
+</section>
+<aside>
+<h2>AI 튜터와 문항별 해설 사용하기</h2>
+<p>과목 화면 위쪽의 <b>API 키</b>를 누르고 AI 제공사를 선택하세요. 본인의 API 키를 입력한 뒤 <b>연결 테스트</b>를 거쳐 <b>저장하고 이 AI로 사용하기</b>를 누르세요.</p>
+<p>채점한 문항에서 <b>AI 해설 보기</b>를 누르면 정답의 근거와 내가 고른 보기에 대한 설명을 볼 수 있습니다. AI 튜터에게 “수요의 가격탄력성을 숫자 예시로 설명해 줘”처럼 질문하거나 <b>AI모의고사</b>로 새 문제를 만들 수도 있습니다.</p>
+<small>API 사용료가 발생할 수 있습니다. 키는 브라우저에 저장되므로 공용 기기에서는 사용 후 <b>키 삭제</b>를 누르고 로그아웃하세요. AI 해설은 교안과 함께 확인하세요.</small>
+</aside>
+<footer><a href="signup.html">회원가입</a><a class="cta" href="auth.html">로그인하러 가기 →</a></footer>
+</main>
+</body>
+</html>
