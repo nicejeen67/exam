@@ -39,7 +39,7 @@ section:target h2{color:#ffda70}
 <header>
 <h1>학생 매뉴얼</h1>
 <p>학생으로 가입하면 누구나 별도 승인 없이 바로 학습할 수 있습니다.<br>처음이라면 개인 API 키 없이도 풀 수 있는 기출시험부터 시작해 보세요.</p>
-<div class="jump"><a href="#api">API 연결 방법</a><a href="#mock">모의고사 풀기</a><a href="#past">기출시험</a><a href="#score">채점·복습</a></div>
+<div class="jump"><a href="#api">API 연결 방법</a><a href="#mock">모의고사 풀기</a><a href="#bank">AI 문제은행</a><a href="#bank-practice">랜덤·오답 모의고사</a><a href="#past">기출시험</a><a href="#score">채점·복습</a></div>
 <small>아래 그림은 사용 방법을 설명하는 예시입니다. 과목과 기기에 따라 화면과 공개된 시험이 달라질 수 있습니다.</small>
 </header>
 <section>
@@ -124,9 +124,40 @@ section:target h2{color:#ffda70}
 <rect x="0" y="0" width="360" height="224" rx="8" fill="#121f36"/><text x="18" y="33" fill="#63e4c0" font-size="18">AI 튜터와 스마트 예상문제</text><rect x="18" y="50" width="324" height="40" rx="8" fill="#ffda70"/><text x="30" y="76" fill="#101b30" font-size="16">2027년 모의고사 (5문항)</text><text x="18" y="119" fill="#bdcae4" font-size="15">주차별 연습</text><rect x="18" y="135" width="100" height="43" rx="8" fill="#233654"/><rect x="125" y="135" width="100" height="43" rx="8" fill="#233654"/><rect x="232" y="135" width="111" height="43" rx="8" fill="#233654"/><text x="29" y="162" fill="#eef4ff" font-size="16">예상문제</text><text x="136" y="162" fill="#eef4ff" font-size="16">기출문제</text><text x="242" y="162" fill="#eef4ff" font-size="16">AI생성문제</text><text x="18" y="204" fill="#bdcae4" font-size="14">표시 연도는 시험 일정에 따라 달라집니다.</text>
 </svg>
 </section>
+<section id="bank">
+<div>
+<h2><span>06</span>　AI 문제은행에서 골라 풀기</h2>
+<p>첫 화면에서 <b>모의고사 풀기</b>로 과목을 열고 AI 튜터 영역의 <b>AI 문제은행</b>을 누르세요. <b>공개 문항</b>에서 전체 주차 또는 공부할 주차를 고르세요. 주차가 정해지지 않은 문제는 <b>전 범위·미분류</b>에서 찾을 수 있습니다.</p>
+<p><b>이 문제 풀기</b>는 한 문항을, <b>이 페이지 풀기</b>는 현재 목록의 최대 10문항을 엽니다. API 키는 필요 없습니다. 공개 문제가 비어 있다면 주차를 바꾸거나 <b>과목 기본 모의고사 풀기</b>를 선택하세요.</p>
+<p>개인 폴더에 저장된 AI 생성 문제는 문제은행 연동 시 검토 대기에 자동으로 들어갑니다. 담당 교수나 관리자가 승인한 문제만 공개됩니다. 다른 학생에게는 생성자의 이름, 아이디, 점수, API 키가 표시되지 않습니다.</p>
+</div>
+<svg role="img" aria-label="과목 화면의 AI 문제은행에서 공개 문항 한 개 또는 한 페이지 풀기" viewBox="0 0 360 224" width="360" height="224" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>과목 화면의 AI 문제은행에서 공개 문항 한 개 또는 한 페이지 풀기</title>
+<rect width="360" height="224" rx="14" fill="#152641"/>
+<rect x="14" y="14" width="176" height="40" rx="8" fill="#243c5d"/><text x="102" y="40" text-anchor="middle" fill="#eef4ff" font-size="15">모의고사 (5문항)</text><rect x="198" y="14" width="148" height="40" rx="8" fill="#75e6c6"/><text x="272" y="40" text-anchor="middle" fill="#11233a" font-size="15">AI 문제은행</text><rect x="14" y="69" width="110" height="40" rx="8" fill="#75e6c6"/><text x="69" y="95" text-anchor="middle" fill="#11233a" font-size="15">공개 문항</text><rect x="132" y="69" width="100" height="40" rx="8" fill="#243c5d"/><text x="182" y="95" text-anchor="middle" fill="#eef4ff" font-size="15">전체 주차</text><rect x="240" y="69" width="106" height="40" rx="8" fill="#243c5d"/><text x="293" y="95" text-anchor="middle" fill="#eef4ff" font-size="15">이 페이지 풀기</text><text x="20" y="146" font-size="15" fill="#d1e1f7">#12 · 3주차 · 정답률 70% (10회) · 중</text><rect x="14" y="166" width="156" height="40" rx="8" fill="#75e6c6"/><text x="92" y="192" text-anchor="middle" fill="#11233a" font-size="15">이 문제 풀기</text><rect x="178" y="166" width="168" height="40" rx="8" fill="#243c5d"/><text x="262" y="192" text-anchor="middle" fill="#eef4ff" font-size="15">오류 신고</text>
+</svg>
+</section>
+<section id="bank-practice">
+<div>
+<h2><span>07</span>　랜덤 출제와 오답 복습</h2>
+<p><b>랜덤 모의고사</b>에서 주차와 문항 수(5·10·20·40)를 선택한 뒤 <b>랜덤 모의고사 시작</b>을 누르세요. 공개 문항이 부족하면 있는 만큼만 출제합니다.</p>
+<p><b>오답 모의고사</b>는 이 과목의 내 최근 시험 20회에서 마지막으로 틀렸거나 답하지 않은 문제를 모읍니다. 문항 수를 고르고 <b>오답 모의고사 시작</b>을 누르세요. 같은 문제를 다시 맞히면 다음 복습에서 빠집니다.</p>
+<p><b>AI 신규 출제</b>는 <a href="#api">개인 API 키</a>가 필요합니다. 새 문제를 원할 때만 이 메뉴를 사용하세요.</p>
+</div>
+<svg role="img" aria-label="랜덤 모의고사에서 주차와 문항 수를 고른 뒤 시작하거나 내 오답으로 복습" viewBox="0 0 360 224" width="360" height="224" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>랜덤 모의고사에서 주차와 문항 수를 고른 뒤 시작하거나 내 오답으로 복습</title>
+<rect width="360" height="224" rx="14" fill="#152641"/>
+<rect x="14" y="16" width="160" height="40" rx="8" fill="#75e6c6"/><text x="94" y="42" text-anchor="middle" fill="#11233a" font-size="15">랜덤 모의고사</text><rect x="182" y="16" width="164" height="40" rx="8" fill="#243c5d"/><text x="264" y="42" text-anchor="middle" fill="#eef4ff" font-size="15">오답 모의고사</text><rect x="14" y="68" width="160" height="40" rx="8" fill="#243c5d"/><text x="94" y="94" text-anchor="middle" fill="#eef4ff" font-size="15">전체 주차 ▾</text><rect x="182" y="68" width="164" height="40" rx="8" fill="#243c5d"/><text x="264" y="94" text-anchor="middle" fill="#eef4ff" font-size="15">10문항 ▾</text><rect x="14" y="120" width="332" height="40" rx="8" fill="#75e6c6"/><text x="180" y="146" text-anchor="middle" fill="#11233a" font-size="15">랜덤 모의고사 시작</text><text x="18" y="198" fill="#d1e1f7" font-size="15">공개 문항에서 중복 없이 뽑습니다.</text>
+</svg>
+</section>
+<aside>
+<h2>정답률 확인과 오류 신고</h2>
+<p>공개 문항의 정답률은 해당 문항을 제출한 횟수를 기준으로 계산합니다. 5회부터 난이도를 표시합니다. 정답률이 80% 이상이면 하, 50% 이상 80% 미만이면 중, 50% 미만이면 상입니다.</p>
+<p>문제나 해설에 오류가 보이면 시험지의 <b>문항 오류 신고</b> 또는 공개 목록의 <b>오류 신고</b>를 누르세요. 예를 들어 “③번과 ⑤번의 보기 내용이 같습니다”처럼 개인정보 없이 500자 이내로 적어 주세요.</p>
+</aside>
 <section id="past">
 <div>
-<h2><span>06</span>　기출시험 선택하기</h2>
+<h2><span>08</span>　기출시험 선택하기</h2>
 <p>과목 화면 위쪽에서 <b>기출문제 풀기</b>를 누르세요. 특정 연도를 연습하려면 해당 연도와 시험지 유형을 확인한 뒤 <b>응시하기</b>를 누르세요.</p>
 <p>여러 해의 문제를 섞어 풀려면 <b>연도 혼합 기출시험</b>을 선택하세요. 공개된 시험지가 없다면 다른 과목을 확인하세요.</p>
 </div>
@@ -148,7 +179,7 @@ section:target h2{color:#ffda70}
 </section>
 <section id="score">
 <div>
-<h2><span>07</span>　답안 표시하고 채점하기</h2>
+<h2><span>09</span>　답안 표시하고 채점하기</h2>
 <p>문제를 읽고 보기 번호를 선택하세요. <b>OMR 답안카드</b>에서 해당 문항에 원하는 번호가 표시됐는지 확인하세요.</p>
 <p>빠뜨린 문항이 없는지 살펴본 뒤 <b>최종 답안 제출 및 자동 채점</b>을 누르세요. 성적표에서 점수를 확인하고 틀린 문제의 정답과 내 답을 비교하세요.</p>
 </div>
@@ -185,7 +216,7 @@ section:target h2{color:#ffda70}
 </section>
 <section>
 <div>
-<h2><span>08</span>　오답 복습하고 다시 풀기</h2>
+<h2><span>10</span>　오답 복습하고 다시 풀기</h2>
 <p>과목 화면의 <b>시험 기록 → 내 기록</b>에서 응시한 시험을 선택하세요. 문항별로 내 답과 정답을 비교하고 등록된 해설을 읽어 보세요.</p>
 <p>같은 문제를 다시 풀려면 첫 화면에서 <b>내 시험기록</b>을 누르세요. 원하는 기록의 <b>열기</b>로 내용을 확인하고 <b>다시 풀기</b>로 재응시할 수 있습니다.</p>
 </div>
