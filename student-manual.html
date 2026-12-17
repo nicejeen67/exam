@@ -26,6 +26,11 @@ aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #
 .cta{background:#ffda70;color:#101b30;border-radius:8px;text-decoration:none;padding:10px 20px}
 @media(max-width:760px){section{grid-template-columns:1fr;gap:18px}aside{padding:18px}}
 @media print{nav,footer{display:none}body,aside{background:white}body,p,b,small,span{color:black}section,aside{break-inside:avoid}}
+ol{padding-left:1.4em;margin-bottom:0}li{margin-top:10px;color:#c8d3e8}li::marker{color:#63e4c0}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
+.jump a{background:#1b2a45;border:1px solid #42587a;padding:9px 14px;border-radius:8px;text-decoration:none}
+.jump a:hover,.jump a:focus-visible{border-color:#ffda70}
+section:target h2{color:#ffda70}
 </style>
 </head>
 <body>
@@ -34,6 +39,7 @@ aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #
 <header>
 <h1>학생 매뉴얼</h1>
 <p>학생으로 가입하면 누구나 별도 승인 없이 바로 학습할 수 있습니다.<br>처음이라면 개인 API 키 없이도 풀 수 있는 기출시험부터 시작해 보세요.</p>
+<div class="jump"><a href="#api">API 연결 방법</a><a href="#mock">모의고사 풀기</a><a href="#past">기출시험</a><a href="#score">채점·복습</a></div>
 <small>아래 그림은 사용 방법을 설명하는 예시입니다. 과목과 기기에 따라 화면과 공개된 시험이 달라질 수 있습니다.</small>
 </header>
 <section>
@@ -77,9 +83,50 @@ aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #
 <path transform="translate(178 166)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
 </svg>
 </section>
+<section id="api">
+<div>
+<h2><span>03</span>　AI 연결하기 · API 키 발급과 입력</h2>
+<p>기본 모의고사와 기출시험은 API 키 없이도 풀 수 있습니다. AI로 새 문제를 만들거나 해설을 받으려면 아래 순서로 연결하세요.</p>
+<ol>
+<li>로그인 후 <b>학습 폴더 → 과목별 모의고사 풀기</b>를 누르세요. 과목 화면 위쪽에서 <b>API 키</b>를 선택하세요. 이미 연결했다면 해당 AI 이름을 누르세요.</li>
+<li><b>Gemini, ChatGPT, Claude</b> 중 하나를 선택하세요. 키가 없다면 설정 창의 <b>API 키 발급받기</b> 링크로 이동해 해당 제공사 계정으로 로그인하고 새 키를 만들어 복사하세요.</li>
+<li>과목 화면으로 돌아와 같은 제공사를 선택하고 키를 붙여 넣으세요. 사용할 모델도 선택하세요.</li>
+</ol>
+<small>API 사용료가 발생할 수 있습니다. 키는 비밀번호처럼 관리하고 채팅이나 화면 캡처로 공유하지 마세요.</small>
+</div>
+<svg role="img" aria-label="과목 상단 API 키를 열고 제공사를 선택해 개인 키 입력" viewBox="0 0 360 224" width="360" height="224" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>과목 상단 API 키를 열고 제공사를 선택해 개인 키 입력</title>
+<rect x="0" y="0" width="360" height="224" rx="8" fill="#121f36"/><text x="18" y="34" fill="#eef4ff" font-size="16">시험 기록　 기출문제 풀기</text><rect x="246" y="9" width="96" height="40" rx="8" fill="#ffda70"/><text x="258" y="35" fill="#101b30" font-size="16">API 키</text><text x="18" y="80" fill="#63e4c0" font-size="18">AI API 키 설정</text><rect x="18" y="94" width="90" height="40" rx="8" fill="#ffda70"/><text x="30" y="120" fill="#101b30" font-size="16">Gemini</text><text x="128" y="120" fill="#eef4ff" font-size="16">ChatGPT</text><text x="249" y="120" fill="#eef4ff" font-size="16">Claude</text><text x="18" y="159" fill="#ffda70" font-size="15">API 키 발급받기 ↗</text><rect x="18" y="171" width="324" height="38" rx="8" fill="#233654"/><text x="32" y="196" fill="#eef4ff" font-size="16">••••••••••••••••••••</text>
+</svg>
+</section>
 <section>
 <div>
-<h2><span>03</span>　기출시험 선택하기</h2>
+<h2><span>04</span>　연결 테스트 후 저장하기</h2>
+<p><b>연결 테스트</b>를 누르고 <b>연결 성공!</b>이 표시되면 <b>저장하고 이 AI로 사용하기</b>를 누르세요. 과목 화면 위쪽에 선택한 AI 이름이 표시되면 설정이 끝납니다.</p>
+<p><b>연결 실패</b>가 뜨면 선택한 제공사와 키가 일치하는지, 키 전체를 복사했는지 확인하세요. 오류 메시지에 따라 사용 가능한 모델이나 남은 사용량을 확인하고 다시 테스트하세요.</p>
+<small>키는 현재 브라우저에 저장됩니다. 공용 기기에서는 사용한 제공사별로 설정 창에서 <b>키 삭제</b>를 누른 후 로그아웃하세요.</small>
+</div>
+<svg role="img" aria-label="연결 테스트 후 성공 메시지를 확인하고 저장" viewBox="0 0 360 224" width="360" height="224" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>연결 테스트 후 성공 메시지를 확인하고 저장</title>
+<rect x="0" y="0" width="360" height="224" rx="8" fill="#121f36"/><text x="20" y="33" fill="#63e4c0" font-size="18">AI API 키 설정</text><rect x="20" y="48" width="134" height="40" rx="8" fill="#ffda70"/><text x="32" y="74" fill="#101b30" font-size="16">연결 테스트</text><text x="20" y="116" fill="#63e4c0" font-size="18">✓ 연결 성공!</text><rect x="20" y="133" width="320" height="40" rx="8" fill="#ffda70"/><text x="32" y="159" fill="#101b30" font-size="16">저장하고 이 AI로 사용하기</text><text x="20" y="203" fill="#bdcae4" font-size="15">저장 후 상단 표시 예시  →  Gemini</text>
+</svg>
+</section>
+<section id="mock">
+<div>
+<h2><span>05</span>　모의고사 5문항 풀기</h2>
+<p><b>학습 폴더 → 원하는 과목의 모의고사 풀기</b>를 누른 뒤, AI 튜터 영역의 <b>연도가 표시된 모의고사 (5문항)</b> 버튼을 누르세요.</p>
+<p><b>API 키 없이 연습할 때</b>는 과목별 기본 예상문제 5문항이 열립니다.</p>
+<p><b>AI로 새 문제를 만들 때</b>는 먼저 <a href="#api">API 연결</a>을 마치고 같은 버튼을 누르세요. AI가 과목 전 범위에서 5문항을 만들면 시험지가 자동으로 열립니다. 생성에 실패하면 기본 예상문제가 대신 열릴 수 있으니 안내 메시지를 확인하세요.</p>
+<p>한 주차만 연습하려면 시험 기간을 제외한 주차를 고르고 <b>예상문제</b> 또는 <b>AI생성문제</b>를 누르세요. 시험지가 열리면 <a href="#score">답안 제출과 채점</a>으로 이동하세요.</p>
+</div>
+<svg role="img" aria-label="AI 튜터 영역의 연도별 모의고사 5문항 버튼과 주차별 연습 메뉴" viewBox="0 0 360 224" width="360" height="224" font-family="Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif" font-weight="600">
+<title>AI 튜터 영역의 연도별 모의고사 5문항 버튼과 주차별 연습 메뉴</title>
+<rect x="0" y="0" width="360" height="224" rx="8" fill="#121f36"/><text x="18" y="33" fill="#63e4c0" font-size="18">AI 튜터와 스마트 예상문제</text><rect x="18" y="50" width="324" height="40" rx="8" fill="#ffda70"/><text x="30" y="76" fill="#101b30" font-size="16">2027년 모의고사 (5문항)</text><text x="18" y="119" fill="#bdcae4" font-size="15">주차별 연습</text><rect x="18" y="135" width="100" height="43" rx="8" fill="#233654"/><rect x="125" y="135" width="100" height="43" rx="8" fill="#233654"/><rect x="232" y="135" width="111" height="43" rx="8" fill="#233654"/><text x="29" y="162" fill="#eef4ff" font-size="16">예상문제</text><text x="136" y="162" fill="#eef4ff" font-size="16">기출문제</text><text x="242" y="162" fill="#eef4ff" font-size="16">AI생성문제</text><text x="18" y="204" fill="#bdcae4" font-size="14">표시 연도는 시험 일정에 따라 달라집니다.</text>
+</svg>
+</section>
+<section id="past">
+<div>
+<h2><span>06</span>　기출시험 선택하기</h2>
 <p>과목 화면 위쪽에서 <b>기출문제 풀기</b>를 누르세요. 특정 연도를 연습하려면 해당 연도와 시험지 유형을 확인한 뒤 <b>응시하기</b>를 누르세요.</p>
 <p>여러 해의 문제를 섞어 풀려면 <b>연도 혼합 기출시험</b>을 선택하세요. 공개된 시험지가 없다면 다른 과목을 확인하세요.</p>
 </div>
@@ -99,9 +146,9 @@ aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #
 <path transform="translate(305 115)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
 </svg>
 </section>
-<section>
+<section id="score">
 <div>
-<h2><span>04</span>　답안 표시하고 채점하기</h2>
+<h2><span>07</span>　답안 표시하고 채점하기</h2>
 <p>문제를 읽고 보기 번호를 선택하세요. <b>OMR 답안카드</b>에서 해당 문항에 원하는 번호가 표시됐는지 확인하세요.</p>
 <p>빠뜨린 문항이 없는지 살펴본 뒤 <b>최종 답안 제출 및 자동 채점</b>을 누르세요. 성적표에서 점수를 확인하고 틀린 문제의 정답과 내 답을 비교하세요.</p>
 </div>
@@ -138,7 +185,7 @@ aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #
 </section>
 <section>
 <div>
-<h2><span>05</span>　오답 복습하고 다시 풀기</h2>
+<h2><span>08</span>　오답 복습하고 다시 풀기</h2>
 <p>과목 화면의 <b>시험 기록 → 내 기록</b>에서 응시한 시험을 선택하세요. 문항별로 내 답과 정답을 비교하고 등록된 해설을 읽어 보세요.</p>
 <p>같은 문제를 다시 풀려면 첫 화면에서 <b>내 시험기록</b>을 누르세요. 원하는 기록의 <b>열기</b>로 내용을 확인하고 <b>다시 풀기</b>로 재응시할 수 있습니다.</p>
 </div>
@@ -157,9 +204,8 @@ aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #
 </section>
 <aside>
 <h2>AI 튜터와 문항별 해설 사용하기</h2>
-<p>과목 화면 위쪽의 <b>API 키</b>를 누르고 AI 제공사를 선택하세요. 본인의 API 키를 입력한 뒤 <b>연결 테스트</b>를 거쳐 <b>저장하고 이 AI로 사용하기</b>를 누르세요.</p>
 <p>채점한 문항에서 <b>AI 해설 보기</b>를 누르면 정답의 근거와 내가 고른 보기에 대한 설명을 볼 수 있습니다. AI 튜터에게 “수요의 가격탄력성을 숫자 예시로 설명해 줘”처럼 질문하거나 <b>AI모의고사</b>로 새 문제를 만들 수도 있습니다.</p>
-<small>API 사용료가 발생할 수 있습니다. 키는 브라우저에 저장되므로 공용 기기에서는 사용 후 <b>키 삭제</b>를 누르고 로그아웃하세요. AI 해설은 교안과 함께 확인하세요.</small>
+<small>AI 해설은 교안과 함께 확인하세요.</small>
 </aside>
 <footer><a href="signup.html">회원가입</a><a class="cta" href="auth.html">로그인하러 가기 →</a></footer>
 </main>
