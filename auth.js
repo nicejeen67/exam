@@ -221,6 +221,13 @@
     out.textContent = '로그아웃';
     out.onclick = window.aiexamLogout;
     el.appendChild(out);
+    if (document.getElementById('genExamBtn') && typeof examStudyQuestions !== 'undefined' &&
+        !document.getElementById('aiBankScript')) {
+      var bankScript = document.createElement('script');
+      bankScript.id = 'aiBankScript';
+      bankScript.src = BASE + 'ai-bank.js?v=1';
+      document.head.appendChild(bankScript);
+    }
   };
 
   /* ---------------- 생성한 모의고사를 학생 폴더에 저장 ---------------- */
@@ -230,6 +237,11 @@
       var qs = (questions || []).map(function (x) {
         return { question: x.question, options: x.options, answer: x.answer, explanation: x.explanation };
       });
+      // Preserve the week even if the professor replaced its display name with a lecture title.
+      if (typeof LAW_DATA !== 'undefined' && title && title.startsWith('[')) {
+        var week = LAW_DATA.find(function (w) { return title.startsWith('[' + w.name + ']'); });
+        if (week && !/^\[\d+주차/.test(title)) title = '[' + week.weekNo + '주차] ' + title;
+      }
       var r = await rpc('ax_generated_save', { p_token: token(), p: { subject_id: currentSubject(), title: title, subtitle: subtitle, questions: qs } });
       if (typeof showToast === 'function') showToast('생성한 모의고사를 내 폴더(' + r.path.split('/').slice(0, 3).join('/') + ')에 저장했습니다.', '📁');
       return r;
@@ -259,7 +271,9 @@
       try {
         var f = await rpc('ax_file_get', { p_token: token(), p_id: parseInt(id, 10) });
         var qs = (f.questions || []).map(function (x, i) {
-          return { id: 'retake-' + i, question: x.question, options: x.options, answer: x.answer, explanation: x.explanation };
+          return { id: 'retake-' + i, question: x.question, options: x.options, answer: x.answer,
+            acceptedAnswers: x.acceptedAnswers, explanation: x.explanation,
+            source: /^AI 문제은행 #\d+ v\d+$/.test(x.source || '') ? x.source : '' };
         });
         history.replaceState(null, '', location.pathname);
         window.openOfficialExamPopup(f.title.replace(/\s*\(다시 풀기\)$/, '') + ' (다시 풀기)', f.subtitle || f.subject_name, qs);
