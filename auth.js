@@ -215,6 +215,30 @@
     folder.textContent = isProf ? '🗂 교수 폴더' : '📁 내 폴더';
     folder.title = user.username + (isProf ? '/ 교수 폴더 (교안 · 기출문제)' : '/ 학생 폴더 (시험 기록 · 생성한 모의고사)');
     el.appendChild(folder);
+    if (user.role !== 'admin') {
+      var contact = document.createElement('button');
+      contact.type = 'button';
+      contact.className = 'aiexam-userbar-logout';
+      contact.textContent = '내 연락처';
+      contact.onclick = async function () {
+        contact.disabled = true;
+        var session = token();
+        try {
+          var current = await rpc('ax_my_phone', { p_token: session });
+          var value = window.prompt('전화번호 (선택)\n계정 복구 시 관리자가 확인할 수 있습니다.\n삭제하려면 번호를 비우고 확인하세요.', current.phone || '');
+          if (value == null || value.trim() === (current.phone || '')) return;
+          if (!value.trim() && !window.confirm('등록한 전화번호를 삭제하시겠습니까?')) return;
+          var saved = await rpc('ax_my_phone', { p_token: session, p_phone: value.trim() });
+          window.alert(saved.phone ? '전화번호를 저장했습니다.' : '전화번호를 삭제했습니다.');
+        } catch (err) {
+          window.alert(err.message.includes('DB 함수') ? '연락처 기능 준비 중입니다.' : err.message);
+        } finally {
+          contact.disabled = false;
+        }
+      };
+      el.style.flexWrap = 'wrap';
+      el.appendChild(contact);
+    }
     var out = document.createElement('button');
     out.type = 'button';
     out.className = 'aiexam-userbar-logout';

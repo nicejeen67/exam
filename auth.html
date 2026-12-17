@@ -252,6 +252,16 @@ body {
         <label for="loginPassword">비밀번호</label>
         <input type="password" id="loginPassword" autocomplete="current-password" required>
       </div>
+      <fieldset id="resetFields" hidden disabled style="border:0">
+        <div class="field">
+          <label for="newPassword">새 비밀번호 (8~64자)</label>
+          <input type="password" id="newPassword" autocomplete="new-password" minlength="8" maxlength="64" required>
+        </div>
+        <div class="field">
+          <label for="repeatPassword">새 비밀번호 확인</label>
+          <input type="password" id="repeatPassword" autocomplete="new-password" required>
+        </div>
+      </fieldset>
       <button type="submit" class="submit-btn" id="loginSubmitBtn">로그인</button>
       <div class="msg-box" id="loginMsg"></div>
     </form>
@@ -380,6 +390,19 @@ body {
     el.innerText = text;
   }
 
+  const resetFields = document.getElementById('resetFields');
+  const newPassword = document.getElementById('newPassword');
+  const repeatPassword = document.getElementById('repeatPassword');
+  function resetMode(changing) {
+    resetFields.hidden = resetFields.disabled = !changing;
+    newPassword.value = repeatPassword.value = '';
+    document.getElementById('loginSubmitBtn').textContent = changing ? '비밀번호 변경 후 로그인' : '로그인';
+    document.getElementById('loginMsg').innerText = '';
+  }
+  for (const id of ['loginUsername', 'loginPassword']) {
+    document.getElementById(id).addEventListener('input', () => resetMode(false));
+  }
+
   // 로그인 제출
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -392,17 +415,31 @@ body {
     formData.append('password', document.getElementById('loginPassword').value);
 
     try {
-      const res = await fetch(`${AIEXAM_API}/login`, { method: 'POST', body: formData });
-      const data = await res.json();
-      if (!res.ok) {
-        showMsg(msg, data.detail || '로그인에 실패했습니다.', 'error');
-        return;
+      let data;
+      if (resetFields.disabled) {
+        const res = await fetch(`${AIEXAM_API}/login`, { method: 'POST', body: formData });
+        data = await res.json();
+        if (!res.ok) return showMsg(msg, data.detail || '로그인에 실패했습니다.', 'error');
+        if (data.password_change_required) {
+          resetMode(true);
+          showMsg(msg, '임시 비밀번호가 확인되었습니다. 새 비밀번호를 설정하세요.', 'success');
+          newPassword.focus();
+          return;
+        }
+      } else {
+        if (newPassword.value !== repeatPassword.value) return showMsg(msg, '새 비밀번호가 서로 다릅니다.', 'error');
+        data = await aiexamRpc('ax_finish_temp_password', {
+          p_username: formData.get('username'), p_password: formData.get('password'), p_new: newPassword.value
+        });
       }
+      if (!data?.token || !data.user) throw new Error('로그인 정보를 확인할 수 없습니다.');
+      document.getElementById('loginForm').reset();
+      resetMode(false);
       sessionStorage.setItem('aiexam_token', data.token);
       sessionStorage.setItem('aiexam_user', JSON.stringify(data.user));
       redirectAfterLogin(data.user.role);
     } catch (err) {
-      showMsg(msg, '서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.', 'error');
+      showMsg(msg, err.message || '서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.', 'error');
     } finally {
       btn.disabled = false;
     }

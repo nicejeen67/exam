@@ -87,6 +87,12 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
     </div>
 
     <div class="field">
+      <label for="phone">전화번호 (선택)</label>
+      <input type="tel" id="phone" maxlength="24" autocomplete="tel" placeholder="010-1234-5678">
+      <div class="hint">입력하면 관리자가 계정 복구 시 연락할 수 있습니다. 가입 후 ‘내 연락처’에서 수정하거나 삭제할 수 있습니다.</div>
+    </div>
+
+    <div class="field">
       <label for="username">아이디 (= 폴더 이름)</label>
       <input type="text" id="username" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄 4~20자" required>
       <div class="hint" id="usernameHint">내 폴더: <span class="folder-preview" id="folderPreview">아이디/</span></div>
@@ -210,9 +216,10 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
 
     $('submitBtn').disabled = true;
     try {
-      const res = await fetch(`${AIEXAM_API}/register`, { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) { show(data.detail || '가입에 실패했습니다.', 'error'); return; }
+      const phone = $('phone').value.trim();
+      const data = phone
+        ? await aiexamRpc('ax_register_with_phone', { p: { ...Object.fromEntries(fd), phone } })
+        : await aiexamRpc('ax_register', { p: Object.fromEntries(fd) });
       show(data.message, 'success');
       $('signupForm').reset();
       $('folderPreview').innerText = '아이디/';
@@ -223,7 +230,7 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
         setTimeout(() => { location.href = 'auth.html?u=' + encodeURIComponent(username); }, 1500);
       }
     } catch (err) {
-      show('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.', 'error');
+      show(err.message.includes('DB 함수') ? '전화번호 등록 준비 중입니다. 번호를 비우고 가입한 뒤 내 연락처에서 등록하세요.' : err.message, 'error');
     } finally {
       $('submitBtn').disabled = false;
     }
