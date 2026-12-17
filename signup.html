@@ -43,7 +43,9 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
 }
 .field input:focus, .field select:focus { outline: none; border-color: var(--gold); }
 .field input.invalid { border-color: var(--urgent); }
-.hint { font-size: .72rem; color: var(--text-faint); margin-top: 5px; line-height: 1.5; }
+.required { color: var(--signal); font-size: .76rem; font-weight: 700; }
+.guide { margin: 0 0 16px; font-size: .82rem; line-height: 1.6; }
+.hint { font-size: .76rem; color: var(--text-muted); margin-top: 5px; line-height: 1.5; }
 .hint.ok { color: var(--signal); }
 .hint.bad { color: #FCA783; }
 .folder-preview {
@@ -76,48 +78,52 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
   <p class="lead" id="leadText">가입한 <b>아이디로 나만의 학습 폴더</b>가 자동으로 만들어집니다.<br>시험 기록과 AI가 만든 모의고사가 이 폴더에 과목별로 저장됩니다.</p>
 
   <form id="signupForm" novalidate>
-    <div class="role-toggle" role="radiogroup" aria-label="가입 유형">
+    <p class="guide">학생과 교수 모두 아래 항목을 <strong class="required">빠짐없이 입력</strong>해 주세요. 교수로 가입하실 때는 담당 과목도 선택해 주세요.</p>
+    <div class="field"><label id="roleLabel">가입 유형 <span class="required">(필수)</span></label>
+    <div class="role-toggle" role="group" aria-labelledby="roleLabel">
       <button type="button" class="active" data-role="student" aria-pressed="true">🎓 학생으로 가입</button>
-      <button type="button" data-role="professor" aria-pressed="false">👩‍🏫 교수로 가입</button>
+      <button type="button" data-role="professor" aria-pressed="false">👩‍🏫 교수로 가입</button></div>
     </div>
 
     <div class="field">
-      <label for="name">이름</label>
+      <label for="name">이름 <span class='required'>(필수)</span></label>
       <input type="text" id="name" maxlength="40" autocomplete="name" placeholder="홍길동" required>
     </div>
 
     <div class="field">
-      <label for="phone">전화번호 (선택)</label>
-      <input type="tel" id="phone" maxlength="24" autocomplete="tel" placeholder="010-1234-5678">
-      <div class="hint">입력하면 관리자가 계정 복구 시 연락할 수 있습니다. 가입 후 ‘내 연락처’에서 수정하거나 삭제할 수 있습니다.</div>
+      <label for="phone">전화번호 <span class="required">(필수)</span></label>
+      <input type="tel" id="phone" maxlength="24" autocomplete="tel" placeholder="010-1234-5678" aria-describedby="phoneGuide" required>
+      <div class="hint" id="phoneGuide">비밀번호를 잊으셨을 때 관리자가 본인 확인 후 임시 비밀번호를 발급할 수 있도록 연락 가능한 본인 전화번호를 입력해 주세요.</div>
     </div>
 
     <div class="field">
-      <label for="username">아이디 (= 폴더 이름)</label>
-      <input type="text" id="username" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄 4~20자" required>
+      <label for="username">아이디 (= 폴더 이름) <span class='required'>(필수)</span></label>
+      <input type="text" id="username" aria-describedby="idGuide usernameHint" maxlength="20" autocomplete="username" placeholder="영문·숫자·밑줄 4~20자" required>
+      <p class="hint" id="idGuide">영문, 숫자, 밑줄(_)만 사용해 4~20자로 입력해 주세요.</p>
       <div class="hint" id="usernameHint">내 폴더: <span class="folder-preview" id="folderPreview">아이디/</span></div>
     </div>
 
     <div class="field">
-      <label for="password">비밀번호</label>
-      <input type="password" id="password" maxlength="64" autocomplete="new-password" placeholder="8자 이상" required>
+      <label for="password">비밀번호 <span class='required'>(필수)</span></label>
+      <input type="password" id="password" aria-describedby="passwordGuide" maxlength="64" autocomplete="new-password" placeholder="8자 이상" required>
+      <p class="hint" id="passwordGuide">8~64자로 설정하고 아래에 같은 비밀번호를 다시 입력해 주세요.</p>
     </div>
 
     <div class="field">
-      <label for="password2">비밀번호 확인</label>
+      <label for="password2">비밀번호 확인 <span class='required'>(필수)</span></label>
       <input type="password" id="password2" maxlength="64" autocomplete="new-password" required>
       <div class="hint" id="pwHint"></div>
     </div>
 
     <div class="field" id="subjectField" style="display:none">
-      <label for="subject">담당 과목</label>
+      <label for="subject">담당 과목 <span class='required'>(필수)</span></label>
       <select id="subject"><option value="">불러오는 중...</option></select>
       <div class="hint">교수 계정은 관리자 승인 후 로그인할 수 있습니다.</div>
     </div>
 
     <label class="agree">
-      <input type="checkbox" id="agree">
-      <span>입력한 이름·아이디와 학습 기록(시험 점수, 생성한 모의고사)이 학습 관리를 위해 저장되며, 담당 교수와 관리자가 열람할 수 있음에 동의합니다.</span>
+      <input type="checkbox" id="agree" required>
+      <span><strong class="required">(필수)</strong> 학습 관리를 위해 이름·아이디와 학습 기록(시험 점수, 생성한 모의고사)을 저장하고 담당 교수와 관리자가 열람하는 데 동의합니다. 비밀번호 분실 시 본인 확인과 임시 비밀번호 발급을 위해 전화번호를 저장하고 관리자가 확인하는 데 동의합니다.</span>
     </label>
 
     <button type="submit" class="submit-btn" id="submitBtn">가입하기</button>
@@ -132,7 +138,7 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
 <script>
   /* =========================================================
      회원가입
-     - 실제 저장은 auth.js 가 Supabase 함수(ax_register)로 처리
+     - 실제 저장은 auth.js 가 Supabase 함수(ax_register_with_phone)로 처리
      - 아이디 규칙은 서버와 동일: 영문·숫자·밑줄 4~20자
      ========================================================= */
   const ID_RULE = /^[a-zA-Z0-9_]{4,20}$/;
@@ -148,6 +154,7 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
       document.querySelectorAll('.role-toggle button').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
       btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
       role = btn.dataset.role;
+      $('subject').required = role === 'professor';
       $('subjectField').style.display = role === 'professor' ? 'block' : 'none';
       $('submitBtn').innerText = role === 'professor' ? '교수 가입 신청' : '가입하기';
       $('leadText').innerHTML = role === 'professor'
@@ -161,7 +168,7 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
     const v = $('username').value.trim();
     $('folderPreview').innerText = (v || '아이디') + '/';
     const hint = $('usernameHint');
-    if (!v) { hint.className = 'hint'; $('username').classList.remove('invalid'); return; }
+    if (!v) { hint.firstChild.textContent = '내 폴더: '; hint.className = 'hint'; $('username').classList.remove('invalid'); return; }
     const ok = ID_RULE.test(v);
     hint.className = 'hint ' + (ok ? 'ok' : 'bad');
     $('username').classList.toggle('invalid', !ok);
@@ -197,15 +204,21 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
   $('signupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('name').value.trim();
+    const phone = $('phone').value.trim();
     const username = $('username').value.trim();
     const pw = $('password').value;
 
     if (!name) return show('이름을 입력해 주세요.', 'error');
+    if (!phone || !/^(0[0-9]{8,10}|[+][1-9][0-9]{7,14})$/.test(phone.replace(/[ ()-]/g, ''))) {
+      $('phone').focus();
+      return show(phone ? '전화번호 형식을 확인해 주세요. 예) 010-1234-5678' : '전화번호를 입력해 주세요.', 'error');
+    }
     if (!ID_RULE.test(username)) return show('아이디는 영문·숫자·밑줄(_)만 사용해 4~20자로 입력해 주세요. (이메일 형식 불가)', 'error');
     if (pw.length < 8) return show('비밀번호는 8자 이상 입력해 주세요.', 'error');
+    if (!$('password2').value) return show('비밀번호를 한 번 더 입력해 주세요.', 'error');
     if (pw !== $('password2').value) return show('비밀번호 확인이 일치하지 않습니다.', 'error');
     if (role === 'professor' && !$('subject').value) return show('담당 과목을 선택해 주세요.', 'error');
-    if (!$('agree').checked) return show('학습 기록 저장에 동의해 주세요.', 'error');
+    if (!$('agree').checked) return show('회원 정보와 학습 기록의 저장 및 이용에 동의해 주세요.', 'error');
 
     const fd = new FormData();
     fd.append('name', name);
@@ -216,10 +229,7 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
 
     $('submitBtn').disabled = true;
     try {
-      const phone = $('phone').value.trim();
-      const data = phone
-        ? await aiexamRpc('ax_register_with_phone', { p: { ...Object.fromEntries(fd), phone } })
-        : await aiexamRpc('ax_register', { p: Object.fromEntries(fd) });
+      const data = await aiexamRpc('ax_register_with_phone', { p: { ...Object.fromEntries(fd), phone } });
       show(data.message, 'success');
       $('signupForm').reset();
       $('folderPreview').innerText = '아이디/';
@@ -230,7 +240,7 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
         setTimeout(() => { location.href = 'auth.html?u=' + encodeURIComponent(username); }, 1500);
       }
     } catch (err) {
-      show(err.message.includes('DB 함수') ? '전화번호 등록 준비 중입니다. 번호를 비우고 가입한 뒤 내 연락처에서 등록하세요.' : err.message, 'error');
+      show(err.message.includes('DB 함수') ? '현재 회원가입을 처리할 수 없습니다. 관리자에게 문의해 주세요.' : err.message, 'error');
     } finally {
       $('submitBtn').disabled = false;
     }

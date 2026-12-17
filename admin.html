@@ -229,8 +229,12 @@ h1 {
   color: var(--text-faint);
   padding: 20px 0;
 }
-#issued { margin:auto; width:min(92vw, 420px); padding:24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--bg-panel); color:var(--text); }
-#issued::backdrop { background:rgba(0,0,0,.65); }
+dialog { margin:auto; width:min(92vw, 420px); padding:24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--bg-panel); color:var(--text); }
+dialog::backdrop { background:rgba(0,0,0,.65); }
+#editForm label, #editForm p { display:block; margin:14px 0; font-size:.86rem; line-height:1.6; }
+#editForm input { width:100%; margin-top:4px; font-size:1rem; }
+#editForm .prof-actions { justify-content:flex-end; }
+#editError { color:#fca783; }
 #issued p { margin:12px 0; font-size:.9rem; line-height:1.6; }
 #secret { width:100%; padding:12px; font: bold 1rem monospace; text-align:center; }
 </style>
@@ -251,7 +255,7 @@ h1 {
 
 <div class="wrap">
   <h1>회원 계정 관리</h1>
-  <p class="page-sub">이름이나 아이디로 회원을 찾고, 본인 확인 후 임시 비밀번호를 발급하세요.</p>
+  <p class="page-sub">이름이나 아이디로 회원을 찾아 이름과 전화번호를 수정할 수 있습니다. 임시 비밀번호는 본인 확인 후 발급하세요.</p>
 
   <div id="loadingNote">불러오는 중...</div>
 
@@ -273,6 +277,20 @@ h1 {
   </div>
 </div>
 
+<dialog id="editor" aria-labelledby="editTitle">
+  <form id="editForm" autocomplete="off">
+    <h2 id="editTitle">회원 정보 수정</h2>
+    <p id="editAccount"></p>
+    <label>이름 (필수)<input class="subject-select" id="editName" maxlength="40" required autofocus></label>
+    <label>전화번호<input class="subject-select" id="editPhone" type="tel" maxlength="24" placeholder="010-1234-5678"></label>
+    <p>전화번호를 지우고 저장하면 등록된 번호가 삭제됩니다.</p>
+    <p id="editError" role="alert"></p>
+    <div class="prof-actions">
+      <button type="button" class="act-btn" id="editCancel">취소</button>
+      <button class="act-btn approve" id="editSave">저장</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="issued" aria-labelledby="issuedTitle">
   <h2 id="issuedTitle">임시 비밀번호 발급 완료</h2>
   <p id="recipient"></p>
@@ -313,6 +331,56 @@ h1 {
     } catch {
       secret.select();
       copySecret.textContent = '선택한 내용을 직접 복사하세요';
+    }
+  };
+
+  const editor = document.getElementById('editor');
+  const editForm = document.getElementById('editForm');
+  const editSave = document.getElementById('editSave');
+  const editCancel = document.getElementById('editCancel');
+  const editError = document.getElementById('editError');
+  let editing;
+  editCancel.onclick = () => editor.close();
+  editor.oncancel = event => { if (editSave.disabled) event.preventDefault(); };
+
+  function addEditButton(card, member) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'act-btn';
+    button.textContent = '회원 수정';
+    card.querySelector('.prof-actions').prepend(button);
+    button.onclick = () => {
+      if (member.phone === undefined) return alert('Supabase에서 password-reset.sql과 member-edit.sql을 순서대로 실행한 뒤 새로고침하세요.');
+      editing = member;
+      document.getElementById('editAccount').textContent = '아이디  @' + member.username;
+      editForm.elements.editName.value = member.name;
+      editForm.elements.editPhone.value = member.phone || '';
+      editError.textContent = '';
+      editor.showModal();
+    };
+  }
+
+  editForm.onsubmit = async event => {
+    event.preventDefault();
+    if (editSave.disabled) return;
+    const name = editForm.elements.editName.value.trim();
+    if (!name) return editError.textContent = '이름을 입력해 주세요.';
+    editSave.disabled = editCancel.disabled = true;
+    editSave.textContent = '저장 중…';
+    try {
+      await aiexamRpc('ax_admin_edit_member', {
+        p_token: aiexamGetToken(), p_user_id: editing.id, p_username: editing.username,
+        p_old_name: editing.name, p_old_phone: editing.phone,
+        p_name: name, p_phone: editForm.elements.editPhone.value.trim()
+      });
+      editor.close();
+      try { await refreshAll(); }
+      catch { alert('저장했습니다. 목록을 다시 불러오려면 새로고침하세요.'); }
+    } catch (err) {
+      editError.textContent = err.message.includes('DB 함수') ? 'Supabase에서 member-edit.sql을 먼저 실행하세요.' : err.message;
+    } finally {
+      editSave.disabled = editCancel.disabled = false;
+      editSave.textContent = '저장';
     }
   };
 
@@ -393,7 +461,8 @@ h1 {
       </div>
     `).join('');
 
-    container.querySelectorAll('.prof-card').forEach(card => {
+    container.querySelectorAll('.prof-card').forEach((card, index) => {
+      addEditButton(card, list[index]);
       const userId = card.dataset.userId;
       card.querySelector('[data-action="approve"]').addEventListener('click', () => approveProfessor(userId, card));
       card.querySelector('[data-action="reject"]').addEventListener('click', () => rejectProfessor(userId, card));
@@ -466,6 +535,7 @@ h1 {
 
     container.querySelectorAll('.prof-card').forEach((card, index) => {
       addResetButton(card, list[index]);
+      addEditButton(card, list[index]);
       const userId = card.dataset.userId;
       const delBtn = card.querySelector('[data-action="delete-account"]');
       if (delBtn) delBtn.addEventListener('click', () => deleteUserAccount(userId, '교수'));
@@ -501,6 +571,7 @@ h1 {
 
     container.querySelectorAll('.prof-card').forEach((card, index) => {
       addResetButton(card, list[index]);
+      addEditButton(card, list[index]);
       const userId = card.dataset.userId;
       const delBtn = card.querySelector('[data-action="delete-account"]');
       if (delBtn) delBtn.addEventListener('click', () => deleteUserAccount(userId, '학생'));

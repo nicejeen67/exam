@@ -114,11 +114,15 @@ declare
   phone_value text := ax.clean_phone(p->>'phone');
   result jsonb;
 begin
+  if phone_value is null then raise exception '전화번호를 입력해 주세요.'; end if;
   result := public.ax_register(p - 'phone');
   if result ? 'error' then return result; end if;
   update ax.users set phone = phone_value where username = btrim(p->>'username');
+  if not found then raise exception '전화번호를 저장하지 못했습니다. 가입 정보를 확인해 주세요.'; end if;
   return result;
 end $$;
+-- 가입은 전화번호를 검증하는 함수에서만 허용합니다.
+revoke execute on function public.ax_register(jsonb) from public, anon, authenticated;
 
 create or replace function public.ax_my_phone(p_token text, p_phone text default null) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, ax, pg_temp as $$

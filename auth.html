@@ -280,42 +280,12 @@ body {
     </div>
   </div>
 
-  <!-- SIGNUP -->
-  <div class="panel" id="panel-signup">
-    <form id="signupForm">
-      <div class="role-toggle">
-        <button type="button" class="active" data-role="student">학생으로 가입</button>
-        <button type="button" data-role="professor">교수로 가입</button>
-      </div>
-
-      <div class="field">
-        <label for="signupName">이름</label>
-        <input type="text" id="signupName" required>
-      </div>
-      <div class="field">
-        <label for="signupUsername">아이디</label>
-        <input type="text" id="signupUsername" autocomplete="username" required>
-      </div>
-      <div class="field">
-        <label for="signupPassword">비밀번호</label>
-        <input type="password" id="signupPassword" autocomplete="new-password" required>
-      </div>
-      <div class="field" id="subjectField" style="display:none;">
-        <label for="signupSubject">담당 과목</label>
-        <select id="signupSubject"></select>
-      </div>
-
-      <button type="submit" class="submit-btn" id="signupSubmitBtn">가입 신청</button>
-      <div class="msg-box" id="signupMsg"></div>
-    </form>
-    <div class="hint">교수로 가입하시면 관리자 승인 후 담당 과목의 교안·기출문제를 업로드할 수 있습니다.</div>
-  </div>
 </div>
 
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <script>
-  let selectedRole = 'student';
+
 
   // 이미 로그인되어 있으면 바로 이동
   (async function checkExisting() {
@@ -354,28 +324,6 @@ body {
     });
   });
 
-  // 역할 토글
-  document.querySelectorAll('.role-toggle button').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.role-toggle button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedRole = btn.dataset.role;
-      document.getElementById('subjectField').style.display = selectedRole === 'professor' ? 'block' : 'none';
-    });
-  });
-
-  // 과목 목록 로드
-  async function loadSubjects() {
-    try {
-      const res = await fetch(`${AIEXAM_API}/subjects`);
-      const subjects = await res.json();
-      const select = document.getElementById('signupSubject');
-      select.innerHTML = subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-    } catch (e) {
-      console.warn('과목 목록을 불러오지 못했습니다.', e);
-    }
-  }
-  loadSubjects();
   (function prefill() {
     const u = new URLSearchParams(location.search).get('u');
     if (u) {
@@ -445,42 +393,6 @@ body {
     }
   });
 
-  // 회원가입 제출
-  document.getElementById('signupForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('signupSubmitBtn');
-    const msg = document.getElementById('signupMsg');
-    btn.disabled = true;
-
-    const formData = new FormData();
-    formData.append('username', document.getElementById('signupUsername').value.trim());
-    formData.append('password', document.getElementById('signupPassword').value);
-    formData.append('name', document.getElementById('signupName').value.trim());
-    formData.append('role', selectedRole);
-    if (selectedRole === 'professor') {
-      formData.append('subject_id', document.getElementById('signupSubject').value);
-    }
-
-    try {
-      const res = await fetch(`${AIEXAM_API}/register`, { method: 'POST', body: formData });
-      const data = await res.json();
-      if (!res.ok) {
-        showMsg(msg, data.detail || '가입에 실패했습니다.', 'error');
-        return;
-      }
-      showMsg(msg, data.message, 'success');
-      document.getElementById('signupForm').reset();
-      if (selectedRole === 'student') {
-        setTimeout(() => {
-          document.querySelector('.tab-btn[data-tab="login"]').click();
-        }, 1200);
-      }
-    } catch (err) {
-      showMsg(msg, '서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.', 'error');
-    } finally {
-      btn.disabled = false;
-    }
-  });
 </script>
 
 </body>

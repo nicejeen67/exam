@@ -100,7 +100,7 @@
     if (path === '/subjects') return json(await rpc('ax_subjects', {}));
     if (path === '/login' && method === 'POST') return json(await rpc('ax_login', { p_username: f.username, p_password: f.password }));
     if (path === '/register' && method === 'POST') {
-      return json(await rpc('ax_register', { p: { username: f.username, password: f.password, name: f.name, role: f.role, subject_id: f.subject_id || null } }));
+      return json(await rpc('ax_register_with_phone', { p: { username: f.username, password: f.password, name: f.name, phone: f.phone, role: f.role, subject_id: f.subject_id || null } }));
     }
     if (path === '/me') return json(await rpc('ax_me', { p_token: t }));
 
@@ -225,7 +225,7 @@
         var session = token();
         try {
           var current = await rpc('ax_my_phone', { p_token: session });
-          var value = window.prompt('전화번호 (선택)\n계정 복구 시 관리자가 확인할 수 있습니다.\n삭제하려면 번호를 비우고 확인하세요.', current.phone || '');
+          var value = window.prompt('전화번호\n비밀번호 분실 시 본인 확인과 임시 비밀번호 발급에 사용됩니다.\n삭제하려면 번호를 비우고 확인하세요.', current.phone || '');
           if (value == null || value.trim() === (current.phone || '')) return;
           if (!value.trim() && !window.confirm('등록한 전화번호를 삭제하시겠습니까?')) return;
           var saved = await rpc('ax_my_phone', { p_token: session, p_phone: value.trim() });
