@@ -25,17 +25,72 @@ svg{display:block;width:100%;height:auto;max-width:360px;justify-self:center}
 aside{background:#14243a;padding:24px;border-radius:14px;border-left:4px solid #63e4c0}
 .cta{background:#ffda70;color:#101b30;border-radius:8px;text-decoration:none;padding:10px 20px}
 @media(max-width:760px){section{grid-template-columns:1fr;gap:18px}aside{padding:18px}}
-@media print{nav,footer{display:none}body,aside{background:white}body,p,b,small,span{color:black}section,aside{break-inside:avoid}}
 ol{padding-left:1.4em;margin-bottom:0}li{margin-top:10px;color:#c8d3e8}li::marker{color:#63e4c0}
 .jump{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
 .jump a{background:#1b2a45;border:1px solid #42587a;padding:9px 14px;border-radius:8px;text-decoration:none}
 .jump a:hover,.jump a:focus-visible{border-color:#ffda70}
 section:target h2{color:#ffda70}
+.print-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:0;border-radius:8px;background:#ffda70;color:#101b30;
+  padding:10px 16px;min-height:44px;font:inherit;font-weight:700;cursor:pointer
+}
+.print-btn:hover{background:#ffe69e}
+.print-btn:focus-visible{outline:3px solid white;outline-offset:4px}
+.print-btn svg{width:19px;height:19px}
+nav a{margin-left:auto}
+.print-heading,.print-index{display:none}
+@media screen and (max-width:480px){
+  nav{gap:6px;font-size:.9rem}
+  nav .print-btn{width:100%;margin-top:6px}
+}
+@page{size:A4 portrait;margin:15mm 15mm 16mm}
+@media print{
+  :root{--accent:#bd0000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body,main,header,section,aside{background:#fff;color:#000}
+  body{font:10pt/1.48 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:normal}
+  main{width:auto;max-width:none;margin:0;padding:0}
+  nav,footer,.jump,.print-btn{display:none!important}
+  .print-heading{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding-bottom:2mm;border-bottom:1.2pt solid #000;
+    font-size:10pt;font-weight:700;break-after:avoid
+  }
+  .print-heading:not(:first-of-type){page-break-before:always;break-before:page}
+  header{padding:4mm 0 3mm;break-inside:avoid}
+  h1{font-size:22pt}
+  h2,section:target h2{color:#000;font-size:13pt;line-height:1.35;break-after:avoid}
+  p,li,small,strong,b{color:#000}
+  p,li,small{margin:1.5mm 0 0}
+  ol{margin:1mm 0 0;padding-left:1.4em}
+  small{font-size:9pt}
+  a,span,li::marker{color:var(--accent)}
+  a{padding:0;text-decoration:none}
+  section,aside{page-break-inside:avoid;break-inside:avoid}
+  section{
+    grid-template-columns:minmax(0,1fr) 66mm;gap:5mm;align-items:center;
+    padding:4mm 0;border-top:.5pt solid #000
+  }
+  .print-index{display:block;margin:5mm 0 0;border-top:1pt solid #000;padding:4mm 0}
+  .print-index p{margin:2mm 0}
+  .print-index b{display:inline-block;min-width:24mm;color:var(--accent)}
+  .print-heading + section{border-top:none}
+  aside{border:0;border-left:2pt solid var(--accent);border-radius:0;padding:1mm 0 1mm 4mm;margin:4mm 0}
+  section svg{width:100%;height:auto;max-width:66mm;overflow:visible;break-inside:avoid}
+  svg text{fill:#000}
+  svg rect,svg circle{fill:#fff;stroke:#000;stroke-width:1}
+  svg path{fill:var(--accent);stroke:#fff;stroke-width:1.5}
+  svg rect:is([fill="#ffda70"],[fill="#75e6c6"]),svg circle[fill="#63e4c0"]{stroke:var(--accent);stroke-width:3}
+  svg rect[height="3"]{fill:var(--accent);stroke:none}
+  svg text:is([fill="#ffda70"],[fill="#63e4c0"],[fill="#ffa593"],[fill="#101b30"],[fill="#11233a"]){fill:var(--accent);font-weight:800}
+}
 </style>
 </head>
 <body>
 <main>
-<nav><strong>AI <span>EXAM</span></strong><a href="auth.html">로그인 화면으로</a></nav>
+<nav><strong>AI <span>EXAM</span></strong><a href="auth.html">로그인 화면으로</a>
+<button type="button" class="print-btn" onclick="window.print()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 11.5h2"/></svg>매뉴얼 출력</button></nav>
+<div class="print-heading"><strong>AI EXAM　학생 매뉴얼</strong><span>01　가입과 과목 선택</span></div>
 <header>
 <h1>학생 매뉴얼</h1>
 <p>학생으로 가입하면 누구나 별도 승인 없이 바로 학습할 수 있습니다.<br>처음이라면 개인 API 키 없이도 풀 수 있는 기출시험부터 시작해 보세요.</p>
@@ -83,6 +138,13 @@ section:target h2{color:#ffda70}
 <path transform="translate(178 166)" d="M0 0 5 27l6-6 6 10 6-4-6-10 9-2Z" fill="white" stroke="#0b1220" stroke-width="2" stroke-linejoin="round"/>
 </svg>
 </section>
+<div class="print-index">
+<h2>학습 목적별 안내</h2>
+<p><b>03–05</b> AI로 새 문제를 만들려면 API 키를 연결하고 모의고사를 선택하세요.</p>
+<p><b>06–07</b> API 키 없이 연습하려면 공개 문항이나 내 오답을 골라 풀어 보세요.</p>
+<p><b>08–10</b> 기출시험에 응시하고 채점 결과와 해설을 확인하세요.</p>
+</div>
+<div class="print-heading"><strong>AI EXAM　학생 매뉴얼</strong><span>02　API 연결과 모의고사</span></div>
 <section id="api">
 <div>
 <h2><span>03</span>　AI 연결하기 · API 키 발급과 입력</h2>
@@ -124,6 +186,7 @@ section:target h2{color:#ffda70}
 <rect x="0" y="0" width="360" height="224" rx="8" fill="#121f36"/><text x="18" y="33" fill="#63e4c0" font-size="18">AI 튜터와 스마트 예상문제</text><rect x="18" y="50" width="324" height="40" rx="8" fill="#ffda70"/><text x="30" y="76" fill="#101b30" font-size="16">2027년 모의고사 (5문항)</text><text x="18" y="119" fill="#bdcae4" font-size="15">주차별 연습</text><rect x="18" y="135" width="100" height="43" rx="8" fill="#233654"/><rect x="125" y="135" width="100" height="43" rx="8" fill="#233654"/><rect x="232" y="135" width="111" height="43" rx="8" fill="#233654"/><text x="29" y="162" fill="#eef4ff" font-size="16">예상문제</text><text x="136" y="162" fill="#eef4ff" font-size="16">기출문제</text><text x="242" y="162" fill="#eef4ff" font-size="16">AI생성문제</text><text x="18" y="204" fill="#bdcae4" font-size="14">표시 연도는 시험 일정에 따라 달라집니다.</text>
 </svg>
 </section>
+<div class="print-heading"><strong>AI EXAM　학생 매뉴얼</strong><span>03　AI 문제은행과 오답 연습</span></div>
 <section id="bank">
 <div>
 <h2><span>06</span>　AI 문제은행에서 골라 풀기</h2>
@@ -155,6 +218,7 @@ section:target h2{color:#ffda70}
 <p>공개 문항의 정답률은 해당 문항을 제출한 횟수를 기준으로 계산합니다. 5회부터 난이도를 표시합니다. 정답률이 80% 이상이면 하, 50% 이상 80% 미만이면 중, 50% 미만이면 상입니다.</p>
 <p>문제나 해설에 오류가 보이면 시험지의 <b>문항 오류 신고</b> 또는 공개 목록의 <b>오류 신고</b>를 누르세요. 예를 들어 “③번과 ⑤번의 보기 내용이 같습니다”처럼 개인정보 없이 500자 이내로 적어 주세요.</p>
 </aside>
+<div class="print-heading"><strong>AI EXAM　학생 매뉴얼</strong><span>04　기출시험과 채점·복습</span></div>
 <section id="past">
 <div>
 <h2><span>08</span>　기출시험 선택하기</h2>
@@ -238,7 +302,7 @@ section:target h2{color:#ffda70}
 <p>채점한 문항에서 <b>AI 해설 보기</b>를 누르면 정답의 근거와 내가 고른 보기에 대한 설명을 볼 수 있습니다. AI 튜터에게 “수요의 가격탄력성을 숫자 예시로 설명해 줘”처럼 질문하거나 <b>AI모의고사</b>로 새 문제를 만들 수도 있습니다.</p>
 <small>AI 해설은 교안과 함께 확인하세요.</small>
 </aside>
-<footer><a href="signup.html">회원가입</a><a class="cta" href="auth.html">로그인하러 가기 →</a></footer>
+<footer><button type="button" class="print-btn" onclick="window.print()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 11.5h2"/></svg>매뉴얼 출력</button><a href="signup.html">회원가입</a><a class="cta" href="auth.html">로그인하러 가기 →</a></footer>
 </main>
 </body>
 </html>
