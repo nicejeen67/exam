@@ -37,11 +37,19 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
 .role-toggle button.active { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: .78rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
-.field input, .field select {
+.field input, #subject summary {
   width: 100%; background: var(--bg-panel-raised); border: 1px solid var(--line); border-radius: 8px;
   padding: 10px 12px; color: var(--text); font-size: .9rem; font-family: inherit;
 }
-.field input:focus, .field select:focus { outline: none; border-color: var(--gold); }
+.field input:focus, #subject summary:focus { outline: none; border-color: var(--gold); }
+#subject summary { cursor: pointer; overflow-wrap: anywhere; }
+#subjectList { max-height: 220px; overflow-y: auto; margin-top: 4px; border: 1px solid var(--line); border-radius: 8px; }
+#subjectList:empty { display: none; }
+#subjectList label { display: flex; align-items: center; gap: 10px; padding: 11px 12px; margin: 0; cursor: pointer; color: var(--text); font-size: .86rem; }
+#subjectList label:hover, #subjectList label:focus-within { background: var(--gold-soft); }
+#subjectList input { width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--gold); }
+#subjectList input:focus-visible { outline: 2px solid var(--gold); }
+#subjectList label:has(:disabled) { color: var(--text-muted); cursor: default; }
 .field input.invalid { border-color: var(--urgent); }
 .required { color: var(--signal); font-size: .76rem; font-weight: 700; }
 .guide { margin: 0 0 16px; font-size: .82rem; line-height: 1.6; }
@@ -116,8 +124,12 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
     </div>
 
     <div class="field" id="subjectField" style="display:none">
-      <label for="subject">담당 과목 <span class='required'>(필수)</span></label>
-      <select id="subject"><option value="">불러오는 중...</option></select>
+      <div id="subjectLabel" class="hint">담당 과목 <span class="required">(필수 · 최대 2개)</span></div>
+      <details id="subject">
+        <summary id="subjectSummary" aria-labelledby="subjectLabel subjectSummary">불러오는 중...</summary>
+        <div id="subjectList" role="group" aria-labelledby="subjectLabel"></div>
+      </details>
+      <div class="hint" id="subjectHint" aria-live="polite"></div>
       <div class="hint">교수 계정은 관리자 승인 후 로그인할 수 있습니다.</div>
     </div>
 
@@ -154,7 +166,7 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
       document.querySelectorAll('.role-toggle button').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
       btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
       role = btn.dataset.role;
-      $('subject').required = role === 'professor';
+      $('subject').open = false;
       $('subjectField').style.display = role === 'professor' ? 'block' : 'none';
       $('submitBtn').innerText = role === 'professor' ? '교수 가입 신청' : '가입하기';
       $('leadText').innerHTML = role === 'professor'
@@ -187,16 +199,47 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
   $('password2').addEventListener('input', checkPw);
 
   // 과목 목록 (교수 가입용)
+  const subjectList = $('subjectList');
+  const selectedSubjects = () => Array.from(subjectList.querySelectorAll('input:checked'));
+  function updateSubjects() {
+    if (!subjectList.childElementCount) return;
+    const checked = selectedSubjects();
+    for (const input of subjectList.querySelectorAll('input')) {
+      input.disabled = checked.length >= 2 && !input.checked;
+    }
+    $('subjectSummary').textContent = checked.map(input => input.parentElement.textContent).join(', ') || '담당 과목을 선택하세요';
+    $('subjectHint').textContent = checked.length >= 2
+      ? '2개 선택 완료 · 다른 과목을 고르려면 하나를 해제해 주세요.'
+      : checked.length + '개 선택 / 최대 2개';
+  }
+  subjectList.addEventListener('change', updateSubjects);
+  document.addEventListener('click', e => {
+    if (!$('subject').contains(e.target)) $('subject').open = false;
+  });
+  $('subject').addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      $('subject').open = false;
+      $('subjectSummary').focus();
+    }
+  });
   (async function loadSubjects() {
     try {
       const res = await fetch(`${AIEXAM_API}/subjects`);
       const list = await res.json();
       if (!res.ok) throw new Error(list.detail || '과목 목록 오류');
-      $('subject').innerHTML = '<option value="">담당 과목을 선택하세요</option>' +
-        list.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      if (!list.length) throw new Error('등록된 과목이 없습니다.');
+      subjectList.replaceChildren(...list.map(s => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = s.id;
+        label.append(input, s.name);
+        return label;
+      }));
+      updateSubjects();
     } catch (e) {
-      $('subject').innerHTML = '<option value="">과목 목록을 불러오지 못했습니다</option>';
-      show(e.message, 'error');
+      $('subjectSummary').textContent = '과목 목록을 불러오지 못했습니다';
+      $('subjectHint').textContent = e.message;
     }
   })();
 
@@ -217,21 +260,26 @@ h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
     if (pw.length < 8) return show('비밀번호는 8자 이상 입력해 주세요.', 'error');
     if (!$('password2').value) return show('비밀번호를 한 번 더 입력해 주세요.', 'error');
     if (pw !== $('password2').value) return show('비밀번호 확인이 일치하지 않습니다.', 'error');
-    if (role === 'professor' && !$('subject').value) return show('담당 과목을 선택해 주세요.', 'error');
+    const ids = role === 'professor' ? selectedSubjects().map(input => input.value) : [];
+    if (role === 'professor' && (ids.length < 1 || ids.length > 2)) {
+      $('subject').open = true;
+      $('subjectSummary').focus();
+      return show('담당 과목을 1~2개 선택해 주세요.', 'error');
+    }
     if (!$('agree').checked) return show('회원 정보와 학습 기록의 저장 및 이용에 동의해 주세요.', 'error');
 
-    const fd = new FormData();
-    fd.append('name', name);
-    fd.append('username', username);
-    fd.append('password', pw);
-    fd.append('role', role);
-    if (role === 'professor') fd.append('subject_id', $('subject').value);
+    const p = { name, username, password: pw, role, phone };
+    if (ids.length) p.subject_id = ids[0];
 
     $('submitBtn').disabled = true;
     try {
-      const data = await aiexamRpc('ax_register_with_phone', { p: { ...Object.fromEntries(fd), phone } });
+      const data = ids.length === 2
+        ? await aiexamRpc('ax_register_two_subjects', { p, p_second: ids[1] })
+        : await aiexamRpc('ax_register_with_phone', { p });
       show(data.message, 'success');
       $('signupForm').reset();
+      $('subject').open = false;
+      updateSubjects();
       $('folderPreview').innerText = '아이디/';
       $('usernameHint').className = 'hint';
       $('usernameHint').firstChild.textContent = '내 폴더: ';

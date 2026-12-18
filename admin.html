@@ -450,7 +450,9 @@ dialog::backdrop { background:rgba(0,0,0,.65); }
       <div class="prof-card" data-user-id="${p.id}">
         <div class="prof-info">
           <h3>${escapeHtml(p.name)} <span style="color:var(--text-faint); font-weight:500;">(@${escapeHtml(p.username)})</span></h3>
-          <p>신청 과목: ${p.subject_name || '미지정'}</p>
+          <p>신청 과목: ${escapeHtml(p.requested_subject_ids?.map(id =>
+            subjectsCache.find(s => s.id === id)?.name || id
+          ).join(', ') || p.subject_name || '미지정')}</p>
           <p>전화번호 · ${phoneLabel(p.phone)}</p>
         </div>
         <div class="prof-actions">
