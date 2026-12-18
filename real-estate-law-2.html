@@ -2017,8 +2017,9 @@
     }
   </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="responsive.css?v=1">
 </head>
-<body>
+<body class="study-page">
 
   <div id="authLoadingOverlay">확인 중...</div>
 
@@ -2073,10 +2074,15 @@
   </header>
 
   <!-- Main Body 3-Column Layout -->
+  <nav class="study-jump" aria-label="학습 영역 바로가기">
+    <a href="#study-materials">강의 교안</a>
+    <a href="#study-tutor">AI 튜터</a>
+    <a href="#study-exam">시험장</a>
+  </nav>
   <main class="app-body">
     
     <!-- LEFT PANEL: 15-Week Syllabus & Lecture Material Upload -->
-    <aside class="left-panel">
+    <aside class="left-panel" id="study-materials">
       <div class="panel-header">
         <div class="panel-title">
           <span>📚</span> 15주차 강의계획 및 교안
@@ -2107,7 +2113,7 @@
     </aside>
 
     <!-- CENTER PANEL: AI Interactive Tutor & Exam Generator -->
-    <section class="center-panel">
+    <section class="center-panel" id="study-tutor">
       <div class="ai-hero-card">
         <div class="ai-hero-info">
           <h3><span>🤖</span> 부동산민법2 AI 튜터 & 스마트 예상문제</h3>
@@ -2148,7 +2154,7 @@
     </section>
 
     <!-- RIGHT PANEL: CBT Mock Test Arena -->
-    <aside class="right-panel">
+    <aside class="right-panel" id="study-exam">
       <div class="panel-header">
         <div class="panel-title">
           <span>📝</span> 실전 기출 시험장
@@ -2287,7 +2293,7 @@
               </div>
               <h2 class="paper-main-title" id="paperExamHeaderTitle">공인중개사 부동산민법2 실전시험지</h2>
               <div class="paper-notice-bar">
-                ※ 문제지의 각 문항을 신중히 읽고 물음에 가장 알맞은 답 하나만을 골라 <strong>우측 답안카드(OMR)</strong>의 해당 번호에 표기하거나 <strong>문제지 보기를 직접 클릭</strong>하시오.
+                ※ 문제지의 각 문항을 신중히 읽고 물음에 가장 알맞은 답 하나만을 골라 <strong>답안카드(OMR)</strong>의 해당 번호에 표기하거나 <strong>문제지 보기를 직접 클릭</strong>하시오.
               </div>
             </div>
 

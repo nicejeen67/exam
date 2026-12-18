@@ -1,0 +1,126 @@
+/* 인쇄용 시험지와 매뉴얼의 편집 규격은 유지합니다. */
+.study-jump { display: none; }
+@media screen {
+  body { overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; }
+  img, video, canvas, iframe, input, select, textarea, dialog { max-width: 100%; }
+  .header-inner, .header-nav, .header-controls, #userBar, .my-head,
+  .subject-head, .section-title, .panel-header, .official-score-banner { flex-wrap: wrap; }
+  :is(.header-inner,.app-body,.header-controls,.my-head,.upload-grid,.upload-row,
+      .ai-grid,.row,.file-row,.prof-card,.prof-actions,.stats,.eq-opt-row,
+      .official-exam-body,.input-bar,.panel-content,.message,.paper-opt-btn) > * { min-width: 0; }
+  .prof-actions, .prof-info, .field, .subject-select, .act-btn { max-width: 100%; }
+  .subject-select { box-sizing: border-box; }
+  .modal-card, dialog { max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+  .modal-card pre, .message pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .modal-card table, .message table { display: block; overflow-x: auto; }
+  .study-page { height: 100dvh; }
+  .study-page > header { flex-wrap: wrap; gap: 10px; }
+  .study-page .app-body { height: auto; min-height: 0; }
+  .study-page .header-controls { gap: 8px; }
+  .study-page .right-panel { overflow-y: auto; }
+  .study-page .test-content-area { min-height: 180px; }
+  .study-page .chat-container { min-height: 130px; }
+  .study-page .center-panel { overflow-y: auto; }
+  .study-page .toast { max-width: 92vw; white-space: normal; }
+  .study-page .official-exam-window { height: 94dvh; }
+  .official-exam-title, .omr-sheet-panel, .paper-scroll-view { min-width: 0; min-height: 0; }
+  .omr-grid-container { min-height: 0; }
+  .omr-row { flex-shrink: 0; }
+  .paper-questions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 1240px) {
+  .study-page .app-body { grid-template-columns: clamp(215px,21vw,260px) minmax(0,1fr) clamp(330px,32vw,390px); }
+  .study-page > header { padding: 10px 14px; }
+  .study-page .brand h1 { font-size: 1.05rem; }
+  .study-page .ai-hero-card, .study-page .panel-header { padding: 12px; flex-wrap: wrap; }
+  .paper-questions-grid { grid-template-columns: minmax(0,1fr); }
+  .paper-questions-grid::before { display: none; }
+  .official-exam-title { flex-wrap: wrap; gap: 4px; }
+  .official-exam-header > :last-child { flex-shrink: 0; }
+}
+@media screen and (max-width: 1024px), screen and (max-height: 580px) {
+  .study-page { display: block; height: auto; overflow: visible; }
+  .study-page:has(.official-exam-modal.show, .modal-overlay.show, dialog[open]) { overflow: hidden; }
+  .study-page .app-body { display: block; overflow: visible; max-width: 860px; margin: auto; }
+  .study-jump {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); position: sticky;
+    top: 0; z-index: 55; background: var(--bg-surface); border-block: 1px solid var(--border-color);
+  }
+  .study-jump a { padding: 12px 3px; text-align: center; font-size: .88rem; font-weight: 700; color: var(--text-main); text-decoration: none; }
+  .study-jump a:is(:hover,:focus-visible) { background: #dbeafe; color: #1e3a8a; }
+  .study-page .app-body > * { scroll-margin-top: 50px; border: 0; border-bottom: 1px solid var(--border-color); }
+  .study-page .left-panel { max-height: 68vh; max-height: max(330px,68dvh); }
+  .study-page .center-panel { height: max(540px,85vh); height: max(540px,85dvh); }
+  .study-page .right-panel { overflow: visible; }
+  .study-page .test-content-area { flex: auto; max-height: 78vh; max-height: max(360px,78dvh); }
+  .study-page .panel-content > *, .study-page .chat-container > *, .test-content-area > * { flex-shrink: 0; }
+  .official-exam-modal { padding: 0; }
+  .study-page .official-exam-window { width: 100%; height: 100vh; height: 100dvh; border-radius: 0; }
+  .official-exam-header { padding: 7px 10px; gap: 6px; }
+  .official-exam-title { font-size: .86rem; }
+  .authentic-paper { padding: 16px; }
+  .omr-bubble { width: 32px; height: 32px; }
+  .omr-grid-container { padding: 6px; gap: 5px; }
+  .omr-row { padding: 4px 6px; }
+  .omr-footer { padding: 6px; gap: 4px; }
+  .omr-footer button { white-space: normal; }
+  .header-inner, .header-nav, .my-head { gap: 10px; }
+  .prof-card .prof-actions { flex: 1 1 100%; }
+  .upload-row .field { min-width: min(220px,100%); }
+}
+@media screen and (max-width: 760px) {
+  body:not(.study-page) > header { position: static; }
+  .header-inner { padding: 12px 14px; }
+  .header-nav { display: flex; flex-wrap: wrap; font-size: .82rem; }
+  .wrap { padding-inline: 14px; }
+  .my-grid { grid-template-columns: repeat(auto-fit,minmax(min(215px,100%),1fr)); }
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .upload-grid, .ai-grid, .row, .file-row { grid-template-columns: minmax(0,1fr) !important; }
+  .row-actions, .file-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .prof-card, .panel, .modal-card { padding: 14px; }
+  .modal-card { width: 96%; }
+  .prof-actions .subject-select { flex: 1 1 230px; }
+  input:not([type=checkbox],[type=radio],[type=button],[type=submit]), textarea, select { font-size: 16px; }
+  .act-btn, .api-key-btn, .role-toggle button, .file-actions button, .row-actions button, .paper-opt-btn { min-height: 40px; }
+  .study-page .center-panel, .study-page .test-content-area, .study-page .chat-container { padding: 10px; }
+  .study-page .header-controls, #userBar { width: 100%; flex-wrap: wrap; }
+  .study-page .header-controls { justify-content: flex-start; gap: 6px; }
+  .study-page .api-key-btn { padding: 6px 9px; white-space: normal; }
+  .provider-tabs, .api-modal-header, .paper-title-row { flex-wrap: wrap; gap: 6px; }
+  .study-page .official-exam-body { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) clamp(165px,32dvh,255px); padding: 5px; gap: 5px; }
+  .official-exam-header { flex-wrap: nowrap; }
+  .official-exam-title .official-badge, .official-exam-title > div:first-child, .omr-candidate-info { display: none !important; }
+  #popupExamMainTitle { font-size: .78rem; line-height: 1.35; }
+  .official-exam-header .timer-display > span:first-child { display: none; }
+  .official-exam-header > div:last-child { gap: 6px !important; }
+  .paper-main-title { font-size: 1.1rem; letter-spacing: normal; }
+  .authentic-paper { padding: 10px; }
+  .omr-header { padding: 3px 6px; font-size: .8rem; }
+  .omr-sheet-panel > div:has(#omrAnsweredCount) { padding: 3px 8px !important; }
+  .omr-footer { flex-direction: row; }
+  .omr-footer button { padding: 8px 4px !important; font-size: .8rem !important; }
+  .omr-sheet-panel { overflow-y: auto; }
+  .omr-grid-container { min-height: 56px; }
+}
+@media screen and (max-height: 520px) {
+  .study-page .official-exam-body { grid-template-columns: minmax(0,1fr) min(42%,270px); grid-template-rows: minmax(0,1fr); gap: 4px; padding: 4px; }
+  .omr-sheet-panel { overflow-y: auto; }
+  .omr-candidate-info, .omr-header { display: none; }
+  .omr-grid-container { min-height: 60px; }
+  .omr-row, .omr-bubbles { flex-wrap: wrap; gap: 3px; }
+  .omr-bubble { width: 27px; height: 27px; }
+  .official-exam-header { padding: 4px 8px; }
+}
+@media screen and (max-width: 480px) {
+  body:has(> .card, > .auth-card) { padding: 12px; min-height: 100dvh; }
+  .card, .auth-card { padding: 20px 15px; }
+  .prof-actions .subject-select { width: 100%; flex-basis: 100%; }
+  .prof-actions .act-btn { flex: 1 1 auto; text-align: center; }
+  .study-page .brand h1 { font-size: 1rem; }
+  .study-page .test-controls-card { padding: 10px; }
+  .study-page .provider-tab-btn { flex-basis: 40%; }
+  .study-page .omr-bubbles { gap: 4px; }
+  body.review-page :is(header,main,article,section,details) { padding: 10px; }
+  .review-page h1 { font-size: 1.4rem; }
+  .review-page button { margin-block: 4px; }
+}
