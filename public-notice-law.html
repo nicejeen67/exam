@@ -2537,7 +2537,7 @@
   </div>
 
   <script src="config.js"></script>
-<script src="auth.js"></script>
+<script src="auth.js?v=2"></script>
 <script src="past-exam-bank.js?v=2027-3"></script>
 <script src="exam-study-questions.js?v=2027-1"></script>
   <script>
@@ -4660,7 +4660,7 @@ ${lectureText}
       if (!currentUser) return; // 로그인 안 되어 있으면 auth.js가 이미 로그인 페이지로 이동시킴
 
       // 교수는 자신이 배정된 과목만 열람할 수 있음 (다른 과목 담당 교수는 접근 차단)
-      if (currentUser.role === 'professor' && currentUser.subject_id !== SUBJECT_ID) {
+      if (currentUser.role === 'professor' && !aiexamSubjectIds(currentUser).includes(SUBJECT_ID)) {
         alert('담당 과목이 아니므로 이 페이지를 열람할 수 없습니다.');
         location.href = 'index.html';
         return;
@@ -4668,7 +4668,7 @@ ${lectureText}
 
       isAssignedProfessor =
         currentUser.role === 'professor' &&
-        currentUser.subject_id === SUBJECT_ID;
+        aiexamSubjectIds(currentUser).includes(SUBJECT_ID);
 
       weekUploadOpenBtn.style.display = isAssignedProfessor ? 'block' : 'none';
       updateWeekPracticeLabel();

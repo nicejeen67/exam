@@ -216,7 +216,7 @@ details.week[open] > summary::before { content: '📂'; }
 </main>
 
 <script src="config.js"></script>
-<script src="auth.js"></script>
+<script src="auth.js?v=2"></script>
 <script>
   /* =========================================================
      교수 폴더
@@ -250,7 +250,7 @@ details.week[open] > summary::before { content: '📂'; }
 
   /* ---------- 업로드 패널 ---------- */
   function setupUpload() {
-    const subjects = viewer.role === 'admin' ? folder.subjects : folder.subjects.filter(s => s.id === viewer.subject_id);
+    const subjects = viewer.role === 'admin' ? folder.subjects : folder.subjects.filter(s => aiexamSubjectIds(viewer).includes(s.id));
     $('upSubject').innerHTML = subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
     $('upSubject').disabled = subjects.length <= 1;
     const weeks = []; for (let w = 1; w <= 15; w++) if (!EXAM_WEEKS.includes(w)) weeks.push(w);
@@ -651,7 +651,7 @@ details.week[open] > summary::before { content: '📂'; }
   }
 
   function setupExamPanel() {
-    const subjects = viewer.role === 'admin' ? folder.subjects : folder.subjects.filter(s => s.id === viewer.subject_id);
+    const subjects = viewer.role === 'admin' ? folder.subjects : folder.subjects.filter(s => aiexamSubjectIds(viewer).includes(s.id));
     $('eqSubject').innerHTML = subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
     $('eqSubject').disabled = subjects.length <= 1;
     const weeks = []; for (let w = 1; w <= 15; w++) if (!EXAM_WEEKS.includes(w)) weeks.push(w);
@@ -744,7 +744,7 @@ details.week[open] > summary::before { content: '📂'; }
     $('statFiles').innerText = mats.length;
     $('statSize').innerText = fmtSize(mats.reduce((a, m) => a + (m.size || 0), 0));
     $('statQuestions').innerText = qs.length;
-    $('statSubject').innerText = folder.role === 'admin' ? '전 과목 (관리자)' : (folder.subject_name || '-');
+    $('statSubject').innerText = folder.role === 'admin' ? '전 과목 (관리자)' : (aiexamSubjectIds(folder).map(subjName).join(', ') || '-');
     $('status').style.display = 'none';
 
     const list = $('folderList');

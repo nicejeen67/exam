@@ -5,7 +5,7 @@
   if (!trigger || document.getElementById('aiBankOpen')) return;
   const subject = SUBJECT_ID;
   const manager = currentUser.role === 'admin' ||
-    (currentUser.role === 'professor' && currentUser.subject_id === subject);
+    (currentUser.role === 'professor' && aiexamSubjectIds(currentUser).includes(subject));
   const rpc = (fn, args) => aiexamRpc(fn, {p_token:aiexamGetToken(), ...args});
   const bank = (action, p={}) => rpc('ax_ai_bank', {p_subject:subject,p_action:action,p});
   const create = (tag, text, cls) => {

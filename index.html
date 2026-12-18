@@ -564,7 +564,7 @@ footer {
 </script>
 
 <script src="config.js"></script>
-<script src="auth.js"></script>
+<script src="auth.js?v=2"></script>
 <script>
   const splitSubjects = new Map([
     ['real-estate-intro', '부동산학개론'],
@@ -598,7 +598,7 @@ footer {
     // 내 학습 폴더 카드의 "모의고사 풀기" 링크 중 담당 과목이 아닌 것은 잠금
     document.querySelectorAll('.my-card .links a.subject-exam-link').forEach(el => {
       const href = el.getAttribute('href');
-      if (href === subjectPage(user.subject_id)) return;
+      if (aiexamSubjectIds(user).some(id => href === subjectPage(id))) return;
       el.removeAttribute('href');
       el.style.opacity = '.4'; el.style.cursor = 'not-allowed';
       el.innerText = '🔒 접근 불가';

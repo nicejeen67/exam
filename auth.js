@@ -53,6 +53,7 @@
     return body;
   }
   window.aiexamRpc = rpc;
+  window.aiexamSubjectIds = user => user.subject_ids || (user.subject_id ? [user.subject_id] : []);
 
   function token() { return ssGet(TOKEN_KEY) || ''; }
   window.aiexamGetToken = token;
@@ -249,7 +250,7 @@
         !document.getElementById('aiBankScript')) {
       var bankScript = document.createElement('script');
       bankScript.id = 'aiBankScript';
-      bankScript.src = BASE + 'ai-bank.js?v=1';
+      bankScript.src = BASE + 'ai-bank.js?v=2';
       document.head.appendChild(bankScript);
     }
   };

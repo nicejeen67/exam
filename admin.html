@@ -420,8 +420,16 @@ dialog::backdrop { background:rgba(0,0,0,.65); }
 
   function subjectOptions(selectedId) {
     return subjectsCache.map(s =>
-      `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+      `<option value="${escapeHtml(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
     ).join('');
+  }
+
+  function subjectControls(p) {
+    const ids = (p.status === 'pending' && p.requested_subject_ids) || p.subject_ids || [p.subject_id];
+    return `<select class="subject-select" aria-label="첫 번째 담당 과목" data-role="first">
+      <option value="">담당 과목 선택</option>${subjectOptions(ids[0])}</select>
+      <select class="subject-select" aria-label="두 번째 담당 과목" data-role="second">
+      <option value="">두 번째 과목 없음</option>${subjectOptions(ids[1])}</select>`;
   }
 
   function statusLabel(status) {
@@ -456,7 +464,7 @@ dialog::backdrop { background:rgba(0,0,0,.65); }
           <p>전화번호 · ${phoneLabel(p.phone)}</p>
         </div>
         <div class="prof-actions">
-          <select class="subject-select" data-role="subject-select">${subjectOptions(p.subject_id)}</select>
+          ${subjectControls(p)}
           <button type="button" class="act-btn approve" data-action="approve">승인</button>
           <button type="button" class="act-btn reject" data-action="reject">거부</button>
         </div>
@@ -466,26 +474,24 @@ dialog::backdrop { background:rgba(0,0,0,.65); }
     container.querySelectorAll('.prof-card').forEach((card, index) => {
       addEditButton(card, list[index]);
       const userId = card.dataset.userId;
-      card.querySelector('[data-action="approve"]').addEventListener('click', () => approveProfessor(userId, card));
+      card.querySelector('[data-action="approve"]').addEventListener('click', () => saveSubjects(userId, card, 'pending'));
       card.querySelector('[data-action="reject"]').addEventListener('click', () => rejectProfessor(userId, card));
     });
   }
 
-  async function approveProfessor(userId, card) {
-    const token = aiexamGetToken();
-    const subjectId = card.querySelector('[data-role="subject-select"]').value;
-    const formData = new FormData();
-    formData.append('user_id', userId);
-    formData.append('subject_id', subjectId);
-
-    const res = await fetch(`${AIEXAM_API}/admin/approve`, {
-      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData
-    });
-    if (res.ok) {
+  async function saveSubjects(userId, card, status) {
+    const first = card.querySelector('[data-role="first"]').value;
+    const second = card.querySelector('[data-role="second"]').value || null;
+    if (!first) return alert('첫 번째 담당 과목을 선택해 주세요.');
+    if (first === second) return alert('서로 다른 과목을 선택해 주세요.');
+    try {
+      await aiexamRpc('ax_admin_set_subjects', {
+        p_token: aiexamGetToken(), p_user_id: Number(userId),
+        p_first: first, p_second: second, p_status: status
+      });
       await refreshAll();
-    } else {
-      const data = await res.json();
-      alert(data.detail || '승인에 실패했습니다.');
+    } catch (err) {
+      alert(err.message.includes('DB 함수') ? 'Supabase에서 professor-permissions.sql을 실행해 주세요.' : err.message);
     }
   }
 
@@ -525,10 +531,12 @@ dialog::backdrop { background:rgba(0,0,0,.65); }
           <h3>${escapeHtml(p.name)} <span style="color:var(--text-faint); font-weight:500;">(@${escapeHtml(p.username)})</span>
             <span class="status-pill ${p.status}">${statusLabel(p.status)}</span>
           </h3>
-          <p>담당 과목: ${p.subject_name || '미지정'} · 교수 폴더: ${escapeHtml(p.username)}/</p>
+          <p>담당 과목: ${escapeHtml(p.status === 'active' ? (p.subject_ids?.map(id =>
+            subjectsCache.find(s => s.id === id)?.name || id).join(', ') || p.subject_name || '미지정') : '미승인')} · 교수 폴더: ${escapeHtml(p.username)}/</p>
           <p>전화번호 · ${phoneLabel(p.phone)}</p>
         </div>
         <div class="prof-actions">
+          ${p.status === 'active' ? subjectControls(p) + '<button type="button" class="act-btn approve" data-action="save-subjects">과목 저장</button>' : ''}
           <a class="act-btn" href="prof.html?user=${encodeURIComponent(p.username)}">🗂 폴더 보기</a>
           <button type="button" class="act-btn reject" data-action="delete-account">🗑️ 계정 삭제</button>
         </div>
@@ -540,6 +548,7 @@ dialog::backdrop { background:rgba(0,0,0,.65); }
       addEditButton(card, list[index]);
       const userId = card.dataset.userId;
       const delBtn = card.querySelector('[data-action="delete-account"]');
+      card.querySelector('[data-action="save-subjects"]')?.addEventListener('click', () => saveSubjects(userId, card, 'active'));
       if (delBtn) delBtn.addEventListener('click', () => deleteUserAccount(userId, '교수'));
     });
   }
